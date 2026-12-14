@@ -544,41 +544,37 @@ func _test_stage_layout() -> void:
 		gates_ok = gates_ok and gate.global_position.distance_to(exp) < 0.05
 	check(gates_ok, "Tore stehen auf der Mittellinie (%d)" % st.gate_offsets.size())
 	var min_road := st.road_width * 0.5 + st.shoulder_width
-	var fences := (st.get_node("ZaunMulti") as MultiMeshInstance3D).multimesh
+	# MultiMesh-Lagen sind im Headless-Renderer nicht lesbar -> Kollisionskörper prüfen (gleiche Stellen;
+	# Zaun-Körper 0,6 m über dem Fuß, Stämme 2 m, Felsen 0,3·Größe)
 	var f_bad := 0
-	for i in fences.instance_count:
-		var fp := fences.get_instance_transform(i).origin
+	var fences := st.get_node("Zaeune").get_children()
+	for cs in fences:
+		var fp: Vector3 = cs.position - Vector3.UP * 0.6
 		var cp := st.curve.get_closest_point(fp)
 		var lat := Vector2(fp.x - cp.x, fp.z - cp.z).length()
 		if lat < min_road or lat > min_road + 4.0 or absf(fp.y - (st.terrain_height(fp.x, fp.z) - 0.05)) > 0.05:
 			f_bad += 1
-	check(fences.instance_count > 50 and f_bad == 0, "Zäune am Kurvenrand auf dem Gelände (%d Stück, %d daneben)" % [fences.instance_count, f_bad])
+	check(fences.size() > 50 and f_bad == 0, "Zäune am Kurvenrand auf dem Gelände (%d Stück, %d daneben)" % [fences.size(), f_bad])
 	var t_bad := 0
-	var t_total := 0
 	var t_float := 0
-	for k in 4:
-		var node := st.get_node_or_null("Baeume_%d" % k) as MultiMeshInstance3D
-		if node == null:
-			continue
-		var mm := node.multimesh
-		for i in range(0, mm.instance_count, 7):
-			var tp := mm.get_instance_transform(i).origin
-			var cp := st.curve.get_closest_point(tp)
-			t_total += 1
-			if Vector2(tp.x - cp.x, tp.z - cp.z).length() < min_road + 1.5:
-				t_bad += 1
-			if absf(tp.y - (st.terrain_height(tp.x, tp.z) - 0.2)) > 0.05:
-				t_float += 1
-	check(t_total > 300 and t_bad == 0, "keine Bäume auf der Fahrbahn (%d geprüft)" % t_total)
+	var trunks := st.get_node("Baumstaemme").get_children()
+	for cs in trunks:
+		var tp: Vector3 = cs.position - Vector3.UP * 2.0
+		var cp := st.curve.get_closest_point(tp)
+		if Vector2(tp.x - cp.x, tp.z - cp.z).length() < min_road + 1.5:
+			t_bad += 1
+		if absf(tp.y - (st.terrain_height(tp.x, tp.z) - 0.2)) > 0.05:
+			t_float += 1
+	check(trunks.size() > 300 and t_bad == 0, "keine Bäume auf der Fahrbahn (%d straßennahe Stämme)" % trunks.size())
 	check(t_float == 0, "Bäume stehen auf dem Gelände (%d schweben/versinken)" % t_float)
-	var rocks := (st.get_node("FelsenMulti") as MultiMeshInstance3D).multimesh
 	var r_bad := 0
-	for i in rocks.instance_count:
-		var rp := rocks.get_instance_transform(i).origin
+	var rocks := st.get_node("Felsen").get_children()
+	for cs in rocks:
+		var rp: Vector3 = cs.position
 		var cp := st.curve.get_closest_point(rp)
 		if Vector2(rp.x - cp.x, rp.z - cp.z).length() < min_road + 1.0:
 			r_bad += 1
-	check(r_bad == 0, "keine Felsen auf der Fahrbahn (%d)" % rocks.instance_count)
+	check(rocks.size() > 50 and r_bad == 0, "keine Felsen auf der Fahrbahn (%d, %d zu nah)" % [rocks.size(), r_bad])
 	race.queue_free()
 	await frames(2)
 
