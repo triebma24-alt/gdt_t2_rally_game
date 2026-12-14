@@ -438,3 +438,44 @@ Gehört werden konnte der Klang hier nicht – bitte beim Probefahren auf Lautst
 ### 2g.5 Stand
 Staub und Ton fertig. Nächste Kandidaten: weitere Etappen/Umgebungen, drittes Auto, Feintuning der
 Klänge nach Probehören.
+
+---
+
+## Sitzung 2h – 2026-12-14 – Etappenwahl und Wüstenpiste
+
+### 2h.1 Auftrag
+> **USER:** (1) Die vier Commits nach `origin/main` pushen. (2) Nächsten Baustein für den Rally-Kern bauen
+> (z. B. weitere Etappen/Umgebungen oder Fahrzeuge) mit Headless-/Autopilot-Tests, Prüfung im Spiel
+> (Screenshot 1920×1080, Log) und Doku.
+
+### 2h.2 Push
+`CMD:` `git push origin main` → `3ed2d93..541fb33 main -> main` (ohne Anmeldung)
+
+### 2h.3 Umsetzung
+**CLAUDE:** Gewählt: zweite Umgebung **Wüste/Schotter** plus Etappenwahl (ohne Auswahl wäre eine zweite
+Etappe nicht spielbar). Entscheidungen in **ADR 0012**.
+`CMD:` `blender -b --factory-startup --python tools/blender/make_props.py -- assets/models/deko kaktus busch_trocken fels_rot`
+→ drei neue GLBs (Wald-Objekte unverändert; Skript nimmt jetzt optional Objektnamen).
+`CMD:` `python tools/track/generate_stage.py wueste_01` → 2188 m, Treue 100 % an allen fünf Kuppen.
+- `StageCatalog`, `Settings.select_stage`, `Race` lädt die gewählte Etappe, Hauptmenü ◀/▶ mit Umgebung,
+  Länge, Bestzeit, Beschreibung und passendem Hintergrund.
+- `StageBuilder`: Bodendecker ohne Kollision, `rock_radius`, Randschürze.
+
+### 2h.4 Prüfung
+`CMD:` `run_tests.tscn` → erst 3 Fehler im Wüsten-Aufbau:
+- Zäune/Bäume unter festen Mindestzahlen des Waldes → Mindestzahlen relativ zur Etappe.
+- Gelände bis 0,79 m unter der Fahrbahn an der Kuppe bei 1180 m (5-m-Raster bildet spitze Kuppe nicht
+  ab) → Kuppen etwas runder (0,68 m), Fahrbahn bekommt eine Randschürze, Test unterscheidet jetzt
+  „Gelände ragt durch“ (Fehler) und „liegt darunter“ (≤ 1 m, Schürze deckt).
+→ **TESTS: OK, 252 Prüfungen**, Log ohne `ERROR` (neu: Katalog/Szenen/Titel/Längen, Auswahl speichern/
+laden/Fehlwert/Standard, Rennen lädt Auswahl, Wüsten-Untergründe, alle fünf Sprungkuppen + 8 Kurven
+angesagt, Bestzeit je Etappe getrennt, Hauptmenü ◀/▶ zyklisch + Hintergrund, Aufbau für beide Etappen,
+Bodendecker ohne Kollision, Hindernis-Markierung).
+`CMD:` Autopilot: Wüste Kompakt 1:39.14 / Turbo 1:28.98, Wald Kompakt 1:34.33 / Turbo 1:27.51, je 0 Resets.
+`CMD:` Im Spiel (1920×1080): Hauptmenü mit Etappenwahl, Wechsel zur Wüste (Hintergrund blau/sand);
+Rennen in der Wüste mit Kakteen, roten Felsen, Büschen, Sandstaub; Zaunanprall und Landung nach der
+Kuppe erkannt (Töne `aufprall_hart`, `landung`). Laufzeit-Log ohne Fehler/Warnungen.
+Hinweis: Die Prüfung im Spiel hat die Etappenwahl in der echten `settings.cfg` auf die Wüste gesetzt.
+
+### 2h.5 Stand
+Zwei Umgebungen spielbar und wählbar. Nächste Kandidaten: Schnee, Tal, zweite Etappen, drittes Auto.
