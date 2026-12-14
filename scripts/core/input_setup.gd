@@ -95,7 +95,9 @@ static func key_name(physical: int) -> String:
 		return "–"
 	if _NAMES.has(physical):
 		return _NAMES[physical]
-	var logical := DisplayServer.keyboard_get_keycode_from_physical(physical)
+	var logical := physical
+	if DisplayServer.get_name() != "headless":  # Headless kennt kein Tastaturlayout
+		logical = DisplayServer.keyboard_get_keycode_from_physical(physical)
 	if _NAMES.has(logical):
 		return _NAMES[logical]
 	var s := OS.get_keycode_string(logical if logical != KEY_NONE else physical)
