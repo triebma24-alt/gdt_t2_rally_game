@@ -294,3 +294,49 @@ mit der nächsten neuen Bestzeit.
 ### 2d.5 Stand
 Bestzeit-Geist fertig. Nächste Kandidaten: Pace Notes im HUD, Staub + Motorsound, weitere Etappen,
 drittes Auto.
+
+---
+
+## Sitzung 2e – 2026-12-14 – Pace Notes im HUD
+
+### 2e.1 Auftrag
+> **USER:** (1) Die neun Commits nach `origin/main` pushen. (2) Nächster Baustein: Pace Notes im HUD
+> (Symbole/Text für Kurven, Kuppen, Senken aus der Path3D-Strecke) – oder alternativ Partikel + Motorsound.
+> Schlicht, gut lesbar, ohne Sprachausgabe; Headless-Tests, Screenshot 1920×1080, Doku.
+
+### 2e.2 Push
+`CMD:` `git push origin main` → `f7409c0..8902be2 main -> main` (ohne Anmeldung)
+
+### 2e.3 Umsetzung
+**CLAUDE:** Pace Notes gewählt (Kern laut ADR 0003, nutzt die vorhandene Mittellinie). Entscheidungen in **ADR 0010**.
+- `PaceNotes`: Krümmung alle 2 m, geglättet; Kurven mit Richtung, Stufe 6…1/Haarnadel, „lang“;
+  Kuppen/Senken aus der Höhen-Krümmung, Flanken-Gegenstücke unterdrückt; `upcoming()` für die Anzeige.
+- `PaceIcon`: gezeichnete Symbole (Pfeil mit stufenabhängiger Biegung, Buckel, Mulde), enge Kurven orange.
+- HUD-Panel oben mittig: Symbol + „Rechts 4“ + „in 90 m“/„jetzt“, rechts klein „danach“ mit der
+  Folgenote; ab 260 m vor der Note sichtbar.
+- Schalter „Pace Notes (Kurven, Kuppen) im Rennen“ im Einstellungsmenü (`[hud] pacenotes`, Standard an).
+
+### 2e.4 Prüfung
+`CMD:` `run_tests.tscn` → **TESTS: OK, 161 Prüfungen**, Log ohne `ERROR` (neu 37: Gerade/flacher Knick
+ohne Note, Stufen für R40/R12/R120/R70, Haarnadel, „lang“, Kurveneingang + Winkel, Kuppe/Senke an
+der richtigen Stelle ohne Flanken-Notes, sanfte Welle ohne Note, `upcoming`, echte Etappe, HUD-Text/
+Entfernung/Folgenote/Ausblenden, Schalter + Speicherung + Standard).
+
+**CLAUDE:** Gefundene Probleme:
+- Auf `wald_01` zuerst keine einzige Kuppe: Die Mittellinie hat nur alle ~24 m einen Stützpunkt, die
+  definierten Kuppen sind im fahrbaren Verlauf ~5× flacher (0,007/m statt 0,035/m) → Schwelle physikalisch
+  begründet auf 0,005/m gesenkt (≈ 4,5 m/s² bei 108 km/h). Ergebnis: Kuppe bei 556 m, Senke bei 1308 m
+  (die definierte Kuppe bei 1330 m ist durch die grobe Stützung zur Mulde geworden – Generator-Thema).
+- Fast jede Kurve hieß „lang“ (Länge inkl. Glättung gemessen) → „lang“ erst ab 110 m oder 110°.
+- Testkurven ohne Höhen-Normalen erzeugten Engine-Warnungen → `up_vector_enabled = false`.
+
+Etappe `wald_01`: Rechts 4 · Links 2 · Rechts 5 · Kuppe · Links 5 · Rechts 2 lang · Links 3 · Rechts 4 ·
+Senke · Rechts 3 · Links 4 · Rechts 5 · Rechts 2 · Links 4 (12 von 13 definierten Kurven; L25°/R250 liegt
+bewusst unter der Schwelle) – Stufen passen zu den Radien der Streckendefinition.
+
+`CMD:` Screenshots 1920×1080: Start („Rechts 4 · in 90 m“, danach „Links 2“ orange), vor der Kuppe
+(„Rechts 5 · jetzt“, danach „Kuppe“), Einstellungsmenü mit drei Schaltern (passt, nutzt die Höhe fast ganz).
+
+### 2e.5 Stand
+Pace Notes fertig. Nächste Kandidaten: Staub-/Untergrund-Partikel + synthetischer Motorsound, feinere
+Stützpunkte im Streckengenerator (Kuppen), weitere Etappen, drittes Auto.
