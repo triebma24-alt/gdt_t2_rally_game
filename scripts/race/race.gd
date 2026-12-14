@@ -259,9 +259,21 @@ func _save_best() -> void:
 			push_warning("Geist konnte nicht gespeichert werden: %s" % error_string(err))
 
 
+## Beliebige Geist-Datei abspielen (Sichtprüfung, z. B. mit Autopilot-Fahrt `geist=`).
+func use_ghost_file(path: String) -> bool:
+	var g := GhostData.load_file(path)
+	if g == null:
+		return false
+	best_ghost = g
+	_spawn_ghost()
+	return ghost != null
+
+
 func _spawn_ghost() -> void:
 	if best_ghost == null or not Settings.ghost_enabled:
 		return
+	if ghost:
+		ghost.queue_free()
 	ghost = GhostCar.new()
 	ghost.process_mode = Node.PROCESS_MODE_PAUSABLE
 	ghost.setup(best_ghost, car_stats)
