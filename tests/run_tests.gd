@@ -19,7 +19,9 @@ func _ready() -> void:
 	await _test_car_selection()
 	await _test_ghost()
 	await _test_pace_notes()
-	await _test_stage_layout()
+	await _test_stages()
+	for sid in ["wald_01", "wueste_01"]:
+		await _test_stage_layout(sid)
 	await _test_effects_audio()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
@@ -242,11 +244,13 @@ func _cleanup_ghost_files() -> void:
 		DirAccess.remove_absolute(dir)
 
 
-func _new_race(stats_path: String) -> Race:
+func _new_race(stats_path: String, stage_id := "") -> Race:
 	var race: Race = load("res://scenes/race.tscn").instantiate()
 	race.best_path = TEST_BEST
 	race.ghost_dir = TEST_GHOSTS
 	race.car_stats = load(stats_path)
+	if stage_id != "":
+		race.stage_scene = load(StageCatalog.by_id(stage_id).scene)
 	add_child(race)
 	return race
 
@@ -518,9 +522,9 @@ func _test_pace_notes() -> void:
 
 
 ## Etappe nach dem Neuerzeugen: Fahrbahn, Gelände, Tore, Zäune, Bäume, Felsen passen zur Mittellinie.
-func _test_stage_layout() -> void:
-	print("Etappen-Aufbau")
-	var race := _new_race("res://data/cars/kompakt.tres")
+func _test_stage_layout(stage_id: String) -> void:
+	print("Etappen-Aufbau ", stage_id)
+	var race := _new_race("res://data/cars/kompakt.tres", stage_id)
 	await frames(2)
 	var st := race.stage
 	var worst_ground := 0.0
@@ -579,6 +583,17 @@ func _test_stage_layout() -> void:
 		if Vector2(rp.x - cp.x, rp.z - cp.z).length() < min_road + 1.0:
 			r_bad += 1
 	check(rocks.size() > 50 and r_bad == 0, "keine Felsen auf der Fahrbahn (%d, %d zu nah)" % [rocks.size(), r_bad])
+	var tri_ok := true
+	for n in ["Zaeune", "Baumstaemme", "Felsen"]:
+		tri_ok = tri_ok and st.get_node(n).get_meta("hindernis", "") != ""
+	check(tri_ok, "Hindernisse markiert (Zaun/Baum/Fels für Anprall-Ton)")
+	if not st.shrub_models.is_empty():
+		var shrubs := st.find_children("Bodendecker_*", "MultiMeshInstance3D", false, false)
+		var shrub_n := 0
+		for sh in shrubs:
+			shrub_n += (sh as MultiMeshInstance3D).multimesh.instance_count
+		check(shrub_n > st.shrub_count * 0.8, "Bodendecker gestreut (%d)" % shrub_n)
+		check(st.find_children("*", "CollisionObject3D", true, false).all(func(b): return not String(b.name).begins_with("Bodendecker")), "Bodendecker ohne Kollision")
 	race.queue_free()
 	await frames(2)
 
@@ -816,6 +831,79 @@ func _test_effects_audio() -> void:
 	Settings.reset_defaults()
 	menu.queue_free()
 	await frames(1)
+
+
+func _test_stages() -> void:
+	print("Etappen")
+	var ids := {}
+	for e in StageCatalog.all():
+		ids[e.id] = true
+		var sc: PackedScene = load(e.scene)
+		var inst := sc.instantiate() as StageBuilder
+		check(inst != null and inst.stage_title == e.title, "%s: Szene + Titel passen (%s)" % [e.id, inst.stage_title if inst else "-"])
+		var path := inst.get_node("Mittellinie") as Path3D
+		check(path.curve.resource_path == e.curve, "%s: Mittellinie aus %s" % [e.id, e.curve.get_file()])
+		var l := StageCatalog.length_of(e.id)
+		check(l > 1500.0 and l < 4000.0, "%s: Länge %.0f m" % [e.id, l])
+		inst.free()
+	check(ids.size() == StageCatalog.all().size() and ids.size() >= 2, "Etappen-Kennungen eindeutig (%d Etappen)" % ids.size())
+	# Auswahl speichern/laden
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
+	Settings.load_settings()
+	check(Settings.selected_stage == "wald_01", "ohne Datei: erste Etappe")
+	Settings.select_stage("wueste_01")
+	Settings.load_settings()
+	check(Settings.selected_stage == "wueste_01", "Etappenwahl gespeichert und geladen")
+	Settings.select_stage("gibtsnicht")
+	check(Settings.selected_stage == "wald_01", "unbekannte Etappe -> erste")
+	Settings.select_stage("wueste_01")
+	Settings.reset_defaults()
+	check(Settings.selected_stage == "wueste_01", "Standard wiederherstellen behält die Etappe")
+	# Rennen nutzt die Auswahl; Untergründe der Wüste
+	var race := _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	check(race.stage.stage_title == "Wüstenpiste – Etappe 1", "Rennen startet die gewählte Etappe")
+	check(race.stage.road_surface == "schotter" and race.stage.terrain_surface == "sand", "Wüste: Schotterpiste, Sand daneben")
+	var crests := race.pace_notes.filter(func(n): return n.kind == PaceNotes.Kind.CREST)
+	var corners := race.pace_notes.filter(func(n): return n.is_corner())
+	print("    Wüste: ", ", ".join(race.pace_notes.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)])))
+	var crest_hit := 0
+	for cd in [400.0, 760.0, 1180.0, 1700.0, 2120.0]:
+		if crests.any(func(n): return n.offset >= cd - 5.0 and n.offset <= cd + 25.0):
+			crest_hit += 1
+	check(crest_hit == 5, "Wüste: alle fünf geplanten Sprungkuppen angesagt (%d)" % crest_hit)
+	check(corners.size() >= 7 and corners.size() <= 9, "Wüste: Kurven angesagt (%d von 8)" % corners.size())
+	# Bestzeit je Etappe getrennt
+	race._countdown = 0.0
+	await frames(3)
+	for gi in range(1, race.stage.gate_offsets.size()):
+		race._on_gate_entered(gi, race.car)
+	var kompakt: CarStats = load("res://data/cars/kompakt.tres")
+	check(StageCatalog.best_time("wueste_01", kompakt, TEST_BEST) > 0.0, "Bestzeit der Wüste gespeichert")
+	check(StageCatalog.best_time("wald_01", kompakt, TEST_BEST) == 0.0, "Wald-Bestzeit davon unberührt")
+	race.queue_free()
+	await frames(2)
+	# Hauptmenü: Etappenwahl
+	Settings.select_stage("wald_01")
+	var mm: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
+	add_child(mm)
+	await frames(1)
+	var name_l := mm.find_child("EtappenName", true, false) as Label
+	var info_l := mm.find_child("EtappenInfo", true, false) as Label
+	check(name_l.text == "Herbstwald – Etappe 1" and info_l.text.begins_with("Wald/Herbst"), "Menü zeigt gewählte Etappe (%s)" % info_l.text)
+	var top_before: Color = mm._bg_gradient.get_color(0)
+	(mm.find_child("NaechsteEtappe", true, false) as Button).pressed.emit()
+	check(name_l.text == "Wüstenpiste – Etappe 1" and Settings.selected_stage == "wueste_01", "▶ wechselt zur Wüste und speichert")
+	check(info_l.text.contains("Bestzeit 0") or info_l.text.contains("Bestzeit –"), "Info zeigt Bestzeit-Feld (%s)" % info_l.text)
+	check(mm._bg_gradient.get_color(0) != top_before, "Hintergrund passt sich der Umgebung an")
+	(mm.find_child("NaechsteEtappe", true, false) as Button).pressed.emit()
+	check(Settings.selected_stage == "wald_01", "▶ am Ende springt zur ersten Etappe")
+	(mm.find_child("VorherigeEtappe", true, false) as Button).pressed.emit()
+	check(Settings.selected_stage == "wueste_01", "◀ rückwärts zyklisch")
+	mm.queue_free()
+	Settings.select_stage("wald_01")
+	await frames(1)
+	_cleanup_ghost_files()
 
 
 func _run() -> void:

@@ -1,12 +1,13 @@
 extends Node
 ## Fahrbarkeitstest: ein einfacher Autopilot fährt die Etappe ab (Lenken auf einen Punkt voraus,
 ## Tempo nach Krümmung). Prüft, dass Physik + Strecke ohne Überschlag/Durchfallen bis ins Ziel tragen.
-##   GODOT_MCP_RUNTIME=0 Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/autopilot.tscn [-- auto=turbo] [geist=user://autopilot.geist]
+##   GODOT_MCP_RUNTIME=0 Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/autopilot.tscn [-- auto=turbo] [etappe=wueste_01] [geist=user://autopilot.geist]
 ## Mit `geist=` wird die Fahrt als Geist-Datei gespeichert (z. B. für Sichtprüfungen der Wiedergabe).
 
 @export var car_path := "res://data/cars/kompakt.tres"
 @export var time_limit := 400.0
 var ghost_out := ""
+var stage_id := "wald_01"
 
 
 func _ready() -> void:
@@ -15,9 +16,12 @@ func _ready() -> void:
 			car_path = "res://data/cars/%s.tres" % arg.substr(5)
 		elif arg.begins_with("geist="):
 			ghost_out = arg.substr(6)
+		elif arg.begins_with("etappe="):
+			stage_id = arg.substr(7)
 	var race: Race = load("res://scenes/race.tscn").instantiate()
 	race.save_best = false
 	race.car_stats = load(car_path)
+	race.stage_scene = load(StageCatalog.by_id(stage_id).scene)
 	add_child(race)
 	await get_tree().physics_frame
 	race._countdown = 0.0
@@ -53,8 +57,8 @@ func _ready() -> void:
 			race.reset_car()
 			stuck = 0.0
 	var ok := race.state == Race.State.FINISHED
-	print("AUTOPILOT %s: %s, Zeit %s, Resets %d, Vmax %.0f km/h" % [
-		car_path.get_file(), "ZIEL" if ok else "NICHT IM ZIEL", Hud.format_time(race.race_time + race.penalty),
+	print("AUTOPILOT %s/%s: %s, Zeit %s, Resets %d, Vmax %.0f km/h" % [
+		stage_id, car_path.get_file(), "ZIEL" if ok else "NICHT IM ZIEL", Hud.format_time(race.race_time + race.penalty),
 		roundi(race.penalty / race.reset_penalty), max_speed])
 	if ok and ghost_out != "" and race.best_ghost:
 		print("Geist gespeichert: %s (%d Proben, Fehler %d)" % [ghost_out, race.best_ghost.sample_count(), race.best_ghost.save(ghost_out)])
