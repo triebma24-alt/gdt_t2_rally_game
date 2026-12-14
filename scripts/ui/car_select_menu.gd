@@ -171,7 +171,7 @@ func _build_preview() -> SubViewport:
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	vp.add_child(cam)
-	cam.look_at_from_position(Vector3(4.6, 2.0, 4.6), Vector3(0, 0.6, 0))
+	cam.look_at_from_position(Vector3(5.2, 2.2, 5.2), Vector3(0, 0.55, 0))
 	_pivot = Node3D.new()
 	vp.add_child(_pivot)
 	var ground := MeshInstance3D.new()
