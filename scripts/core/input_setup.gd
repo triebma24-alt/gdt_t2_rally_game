@@ -66,9 +66,11 @@ static func get_keys(action: String) -> Array:
 		for ev in InputMap.action_get_events(action):
 			if ev is InputEventKey:
 				out.append((ev as InputEventKey).physical_keycode)
+	if not action in DEFAULTS:
+		return out
 	while out.size() < SLOTS:
 		out.append(KEY_NONE)
-	return out.slice(0, SLOTS) if action in DEFAULTS else out
+	return out.slice(0, SLOTS)
 
 
 static func set_keys(action: String, keys: Array) -> void:
