@@ -557,15 +557,18 @@ func _test_stage_layout() -> void:
 	check(fences.size() > 50 and f_bad == 0, "Zäune am Kurvenrand auf dem Gelände (%d Stück, %d daneben)" % [fences.size(), f_bad])
 	var t_bad := 0
 	var t_float := 0
+	var t_min := INF
 	var trunks := st.get_node("Baumstaemme").get_children()
 	for cs in trunks:
 		var tp: Vector3 = cs.position - Vector3.UP * 2.0
 		var cp := st.curve.get_closest_point(tp)
-		if Vector2(tp.x - cp.x, tp.z - cp.z).length() < min_road + 1.5:
+		var td := Vector2(tp.x - cp.x, tp.z - cp.z).length()
+		t_min = minf(t_min, td)
+		if td < min_road + 3.0:
 			t_bad += 1
 		if absf(tp.y - (st.terrain_height(tp.x, tp.z) - 0.2)) > 0.05:
 			t_float += 1
-	check(trunks.size() > 300 and t_bad == 0, "keine Bäume auf der Fahrbahn (%d straßennahe Stämme)" % trunks.size())
+	check(trunks.size() > 300 and t_bad == 0, "Bäume mit Abstand zur Fahrbahn (%d Stämme, nächster %.1f m von der Mitte)" % [trunks.size(), t_min])
 	check(t_float == 0, "Bäume stehen auf dem Gelände (%d schweben/versinken)" % t_float)
 	var r_bad := 0
 	var rocks := st.get_node("Felsen").get_children()

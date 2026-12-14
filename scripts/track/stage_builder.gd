@@ -435,6 +435,10 @@ func _scatter_trees() -> void:
 		var x := _grid_origin.x + _rng.randf() * w
 		var z := _grid_origin.y + _rng.randf() * d
 		var rd := road_distance(x, z)
+		# Rasterwert ist nur auf ~eine Zelle genau -> nahe der Straße exakt zur Mittellinie messen
+		if rd < keep_out + terrain_cell:
+			var cp := curve.get_closest_point(Vector3(x, 0.0, z))
+			rd = Vector2(x - cp.x, z - cp.z).length()
 		if rd < keep_out:
 			continue
 		# Waldsaum entlang der Straße dichter, freie Flächen per Rauschen
