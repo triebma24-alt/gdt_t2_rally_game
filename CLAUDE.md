@@ -1,21 +1,22 @@
-# CLAUDE.md – Rally-Projekt (Arbeitstitel, Godot 4.8)
+# CLAUDE.md – Rallye Spiel (Arbeitstitel, Godot 4.8)
 
 > Einstiegspunkt für jede neue Claude-Code-Sitzung.
-> Stand: 2026-12-14 – **Projektphase: Setup abgeschlossen, Konzeptklärung läuft – noch kein Spielcode.**
-> Arbeitstitel: **Rally** (finaler Name offen, änderbar in `project.godot` → `config/name`).
+> Stand: 2026-12-14 – **Projektphase: fahrbares Grundgerüst steht** (1 Etappe, 2 Autos, Zeitnahme).
+> Arbeitstitel: **Rallye Spiel** (`project.godot` → `config/name`). Konzept: ADR 0003.
 
 ## 1. Projektziel
 Offline-Rally-Rennspiel in stilisiertem Low-Poly-3D, *inspiriert* von Hardpack Rally – mit **eigenen**
 Fahrzeugen, Liveries, Namen, Strecken und Assets (keine Übernahme fremder Grafiken, Logos, Namen).
-Plattform: Windows (Desktop), Steuerung ausschließlich **Maus + Tastatur**.
+Plattform: Windows (Desktop). Fahren per **Tastatur**, Maus für Menüs und Umsehen im Cockpit. Nur Deutsch.
 
-**Priorität 1 – Kern:** arcade-orientiertes Fahrverhalten (Driften/Rutschen je Untergrund, Sprünge/Kuppen),
-Zeitnahme, mehrere Etappen in wechselnden Umgebungen (Wald/Herbst, Wüste/Schotter, Schnee, Tal),
-mehrere Fahrzeuge mit Liveries, Staub-/Untergrund-Effekte, Kamera per Taste umschaltbar
-(3rd-Person-Verfolger ↔ First-Person Cockpit/Motorhaube), Zeitrennen mit lokalem Geist/Bestzeit.
+**Priorität 1 – Kern (v1.0, ADR 0003):** Einzeletappe auf Zeit mit lokalem Bestzeit-Geist; Punkt-zu-Punkt;
+keine KI-Gegner; arcade-orientiertes Fahrverhalten (Driften/Rutschen je Untergrund, Kuppen), Automatik +
+Handbremse, kein (höchstens optischer) Schaden; 3–4 Umgebungen (Wald/Herbst, Wüste/Schotter, Schnee, Tal)
+mit je 1–2 Etappen à 1,5–3 min; 3–4 Autos mit je 2–3 Lackierungen; Kamera `C` (Verfolger ↔ Cockpit);
+offenes Gelände mit Zäunen/Bäumen, Reset `R` (+3 s); Pace Notes nur als HUD-Symbole/Text (ohne Stimme).
 
-**Priorität 2 – erst nach fahrbarem Kern + Strecken:** lokaler Phone-Co-Driver (Browser im selben WLAN:
-Live-Karte, Pace Notes, Ansagen auslösen). Kein Online-Dienst.
+**Priorität 2 – ganz zum Schluss (nach Fahren, Strecken, Zeitrennen):** lokaler Handy-Co-Driver
+(Browser im selben lokalen Netzwerk: Live-Karte, Pace Notes). Kein Online-Dienst.
 
 **Bewusst NICHT:** Streckeneditor (Stage Studio), Split-Screen, Online-Multiplayer, Online-Bestenlisten,
 Replay-/Freie-Kamera.
@@ -60,17 +61,41 @@ Remote: `origin = https://github.com/triebma24-alt/gdt_t2_rally_game.git` (Anmel
 - Zusätzlich läuft ggf. eine Blender-GUI mit MCP-Add-on (Tools `mcp__Blender__*`) – für Sichtprüfung/Screenshots.
 - `.blend`-Dateien nur committen, wenn sie nicht aus Skripten reproduzierbar sind.
 
-## 3. Architektur
-*Noch offen – wird nach Klärung der Rückfragen in ADRs festgelegt.* Vorläufig (ADR 0002, Vorgeschlagen):
-Forward+-Renderer, Jolt-Physik mit 120 Hz Physik-Takt, 1920×1080 Basisauflösung.
+### Arbeitsweise mit Worktrees (Sitzung 2)
+Läuft eine Claude-Sitzung in einem Git-Worktree (`.claude/worktrees/<name>/`), blockiert ein Hook Datei-Edits
+im Hauptordner. Dann: im Worktree schreiben → committen → im Hauptordner `git merge --ff-only <branch>`;
+vom Editor erzeugte Dateien (`*.import`, `*.uid`, `project.godot`) vorher in den Worktree übernehmen.
+Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Tests dort ausführen.
 
-## 4. Projektstruktur (Startgerüst)
+## 3. Architektur (ADRs 0002–0006)
+| Bereich | Umsetzung |
+|---|---|
+| Technik | Forward+, Jolt, 120 Hz Physik, 1920×1080 `canvas_items`/`expand` (ADR 0002) |
+| Fahrzeug | `scripts/vehicle/car.gd` (`Car`, RigidBody3D + 4 Raycast-Räder, Reibkreis, Untergrund-Grip, Handbremse, Automatik), Daten `CarStats`/`CarLivery` in `data/cars/*.tres` (ADR 0004) |
+| Untergrund | `scripts/core/surfaces.gd` – Kollisionskörper tragen Metadatum `surface` (asphalt, schotter, erde, gras, sand, schnee) |
+| Etappe | Szene `scenes/stages/<name>.tscn` = `StageBuilder` + `Path3D` „Mittellinie“ (Curve3D in `data/stages/*_kurve.tres`) + Umgebung/Sonne. Builder erzeugt Fahrbahn, Gelände (Kacheln, Trimesh), Tore (Start/CP/Ziel), Zäune, Bäume, Felsen (ADR 0005) |
+| Streckenentwurf | `python tools/track/generate_stage.py <etappe>` (Abschnittsliste → Curve3D), danach im Editor editierbar |
+| Rennen | `scenes/race.tscn` (`Race`): Countdown, Zeit, Zwischenzeiten, Reset +3 s, Bestzeit in `user://bestzeiten.cfg` |
+| Kamera | `scripts/camera/camera_rig.gd` (`CameraRig`): Verfolger / Cockpit (Kabine ausgeblendet, Maus = Umsehen) |
+| HUD | `scripts/ui/hud.gd` (`Hud`): Zeit, Bestzeit, Strafzeit, Fortschritt, Tacho/Gang/Untergrund, Meldungen, Pausenmenü |
+| Eingabe | `scripts/core/input_setup.gd` – Aktionen werden zur Laufzeit angelegt (gas, bremse, links, rechts, handbremse, kamera, zuruecksetzen, neustart, pause) |
+| Look | `scripts/core/toon.gd` – Toon-Diffuse + Inverted-Hull-Kontur; Blender-Materialnamen als Schnittstelle (ADR 0006) |
+
+**Tests** (im Hauptordner, Godot-Konsole):
+- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (32 Prüfungen)
+- `… res://tests/autopilot.tscn -- auto=kompakt|turbo` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit).
+
+## 4. Projektstruktur
 ```
 Rally/
 ├── addons/godot_mcp_toolkit/   # MCP-Plugin (nicht verändern)
-├── assets/{models,textures}/   # aus Blender-Skripten erzeugt
-├── scenes/  scripts/  tests/   # noch leer
+├── assets/models/{autos,deko}/ # GLBs aus Blender-Skripten (make_car.py, make_props.py)
+├── data/{cars,stages}/         # Fahrzeugdaten (.tres), Etappen-Mittellinien (Curve3D)
+├── scenes/race.tscn            # Hauptszene; scenes/stages/ = Etappen
+├── scripts/{vehicle,track,race,camera,ui,core}/
+├── tests/                      # run_tests.tscn, autopilot.tscn
 ├── tools/blender/              # Blender-Python-Skripte (Asset-Erzeugung)
+├── tools/track/                # Streckengenerator
 ├── docs/adr/                   # Architecture Decision Records
 ├── docs/SESSION_LOG.md         # fortlaufendes Sitzungsprotokoll
 ├── docs/screenshots/
@@ -84,12 +109,13 @@ Rally/
 - Keine fremden Assets/Logos/Namen übernehmen; Downloads nur nach OK des Users.
 - Commits und Pushes nur auf Wunsch des Users.
 
-## 6. Roadmap (vorläufig)
+## 6. Roadmap
 1. **Setup** ✔ (2026-12-14)
-2. Konzeptklärung (Rückfragen) → ADRs
-3. Fahrbarer Prototyp: ein Auto (Platzhalter), Testgelände, Fahrphysik, Kameras
-4. Erste Etappe mit Zeitnahme, Start/Ziel, Checkpoints
-5. Blender-Assets: Fahrzeuge + Liveries, Umgebungs-Props, Toon-/Outline-Look
+2. **Konzeptklärung → ADRs 0002–0006** ✔ (2026-12-14)
+3. **Fahrbarer Prototyp** ✔: 2 Autos (Kompakt FWD, Allrad Turbo), Fahrphysik, Kameras (2026-12-14)
+4. **Erste Etappe** „Herbstwald – Etappe 1“ (2,2 km) mit Zeitnahme, Start/Ziel, 3 Checkpoints ✔ (2026-12-14)
+5. *Als Nächstes:* Fahrgefühl mit dem User abstimmen; Bestzeit-Geist; HUD-Pace-Notes aus der Krümmung;
+   Staubpartikel + synthetischer Motorsound; Auto-/Lackierungswahl (Menü)
 6. Weitere Umgebungen/Etappen, Untergründe, Partikel, Audio
 7. Menüs, Einstellungen, Bestzeiten + Geist
 8. Polishing, Windows-Export
@@ -97,5 +123,6 @@ Rally/
 10. Projektende: `.odt`-Transkript + `.odp`-Präsentation (Klassendiagramme, ADRs, Screenshots, Video)
 
 ## 7. Offene Punkte
-- Rückfragen zum Spielkonzept (siehe `docs/SESSION_LOG.md`, Sitzung 1).
-- Push des Initial-Commits (Browser-Anmeldung über Git Credential Manager möglich).
+- Feintuning der Fahrphysik nach erstem Probefahren durch den User (Werte in `data/cars/*.tres`).
+- Drittes/viertes Auto (schwerer Geländewagen), weitere Umgebungen (Wüste, Schnee, Tal).
+- Kontur ggf. ergänzend per Post-Processing (ADR 0006), wenn Inverted Hull bei Deko nicht reicht.
