@@ -340,3 +340,51 @@ bewusst unter der Schwelle) – Stufen passen zu den Radien der Streckendefiniti
 ### 2e.5 Stand
 Pace Notes fertig. Nächste Kandidaten: Staub-/Untergrund-Partikel + synthetischer Motorsound, feinere
 Stützpunkte im Streckengenerator (Kuppen), weitere Etappen, drittes Auto.
+
+---
+
+## Sitzung 2f – 2026-12-14 – Feinere Mittellinie im Streckengenerator
+
+### 2f.1 Auftrag
+> **USER:** (1) Die drei Commits nach `origin/main` pushen. (2) Streckengenerator überarbeiten: feinere
+> Stützpunkte/Höhen-/Kurvenauflösung, Kuppen und Senken auf der Herbstwald-Etappe wie geplant (nicht
+> abgeflacht oder gekippt), Deko/Zäune/Tore dürfen nicht aus dem Tritt geraten; Pace-Notes-Erkennung und
+> Tests prüfen/anpassen; alle Headless- und Autopilot-Tests, Screenshots 1920×1080, Doku.
+
+### 2f.2 Push
+`CMD:` `git push origin main` → `8902be2..adde7fa main -> main` (ohne Anmeldung)
+
+### 2f.3 Analyse
+**CLAUDE:** Messung der fertigen Bezier-Kurve gegen die Rohlinie zeigte zwei Ursachen:
+1. Kontrollpunkte nur alle 24 m → geplante Kuppen nur zu 21 / 8 / 6 % ausgeprägt.
+2. Rohpunkte in Kurven nicht exakt 2 m auseinander, Höhen aber nach „Index × 2 m“ vergeben → Kuppen
+   verrutschten entlang der Strecke (erste Messung war dadurch selbst verfälscht).
+
+### 2f.4 Umsetzung
+- `generate_stage.py`: gleichmäßiges Umtasten (2 m waagerecht), Kontrollpunkte alle 4 m (550 statt 92),
+  eingebaute Treueprüfung (Lage/Höhe/Kuppen-Ausprägung, Warnung unter 90 %).
+  `CMD:` `python tools/track/generate_stage.py wald_01` → `TREUE: Lage max 0.05 m, Höhe max 0.02 m,
+  Kuppen-Ausprägung 100 %, 99 %, 97 %` (Vergleich 6 m: 95/96/93 %, 24 m: 21/8/6 %).
+- Pace-Notes-Erkennung unverändert; Etappen-Test erwartet jetzt alle drei geplanten Kuppen (angesagt bei
+  562 / 1334 / 2056 m), keine Zusatz-Kuppen, keine Flanken-Senken. Die frühere „Senke bei 1308 m“ ist weg.
+- Neuer Test „Etappen-Aufbau“: Gelände unter der Fahrbahn, Querneigung, Tore auf der Mittellinie, Zäune
+  am Kurvenrand auf dem Gelände, Bäume/Felsen mit Abstand zur Fahrbahn, Bäume auf dem Gelände.
+  Befund: Bäume kamen über das 5-m-Geländeraster bis ~3,5 m zu nah an die Straße → `StageBuilder`
+  misst nahe der Fahrbahn exakt zur Mittellinie (nächster Stamm jetzt 9,1 m von der Mitte).
+- Hinweis: Im Headless-Modus liefert `MultiMesh.get_instance_transform` nur Nullen → Test prüft die
+  Kollisionskörper (gleiche Stellen).
+
+**CLAUDE (Fehler):** Ein Diagnose-Schritt lief ohne `cd` in den Worktree, schrieb `tests/run_tests.gd`
+direkt im Hauptordner und committete dort (`b52a2e9`, nur DEBUG-Ausgaben). Behoben ohne Zurücksetzen:
+Merge `-s ours` im Worktree (Stand ohne DEBUG gilt), danach wieder Fast-Forward. Künftig jeder Befehl mit
+absolutem Worktree-Pfad.
+
+### 2f.5 Prüfung
+`CMD:` `run_tests.tscn` → **TESTS: OK, 171 Prüfungen**, Log ohne `ERROR`
+`CMD:` Autopilot → Kompakt 1:34.33, Turbo 1:27.24, je 0 Resets (vorher 1:31.91 / 1:24.02 – Kuppen
+bremsen, Strecke 6 m länger)
+`CMD:` Screenshots 1920×1080: Anfahrt auf die Kuppe bei 562 m (Straße steigt, HUD „Rechts 5 · jetzt“,
+danach „Kuppe“), am Scheitel (Straße fällt dahinter ab, Checkpoint-Tor steht sauber auf der Kuppe).
+
+### 2f.6 Stand
+Streckengenerator verfeinert. Nächster Baustein laut User: Staubpartikel und Motorsound.

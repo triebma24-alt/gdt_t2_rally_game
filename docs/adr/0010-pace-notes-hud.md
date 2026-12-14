@@ -29,7 +29,8 @@ einer `Path3D`-Mittellinie (ADR 0005) und können sich ändern – handgepflegte
 - Symbole als Bilddateien: gezeichnete Symbole skalieren frei und brauchen keine Assets.
 
 ## Konsequenzen
-- Die Notes zeigen die **fahrbare** Geometrie: Die Mittellinie `wald_01` hat nur alle ~24 m einen
-  Stützpunkt, daher sind die im Generator definierten Kuppen (Breite 12–16 m) in der Strecke deutlich
-  flacher; die definierte Kuppe bei 1330 m wird im Verlauf zur Senke bei ≈1308 m.
+- Die Notes zeigen die **fahrbare** Geometrie. Mit der ursprünglichen Mittellinie (Stützpunkt alle ~24 m)
+  waren die geplanten Kuppen stark abgeflacht (eine sogar zur Senke gekippt); seit dem Nachtrag zu
+  ADR 0005 (Stützpunkte alle 4 m) werden alle drei geplanten Kuppen von `wald_01` an ihrer Stelle
+  angesagt, ohne Flanken-Senken. Die Erkennung selbst blieb unverändert.
 - Schwellen sind Konstanten in `pace_notes.gd`; Tests prüfen sie an synthetischen Kurven und an `wald_01`.

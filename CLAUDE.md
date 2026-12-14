@@ -75,7 +75,7 @@ Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Test
 | Fahrzeugkatalog | `scripts/vehicle/car_catalog.gd` (`CarCatalog`): feste Liste; neues Auto = `.tres` mit eindeutiger `id`, Beschreibung, Bewertungen 1–5 + Eintrag in `PATHS` (ADR 0008) |
 | Untergrund | `scripts/core/surfaces.gd` – Kollisionskörper tragen Metadatum `surface` (asphalt, schotter, erde, gras, sand, schnee) |
 | Etappe | Szene `scenes/stages/<name>.tscn` = `StageBuilder` + `Path3D` „Mittellinie“ (Curve3D in `data/stages/*_kurve.tres`) + Umgebung/Sonne. Builder erzeugt Fahrbahn, Gelände (Kacheln, Trimesh), Tore (Start/CP/Ziel), Zäune, Bäume, Felsen (ADR 0005) |
-| Streckenentwurf | `python tools/track/generate_stage.py <etappe>` (Abschnittsliste → Curve3D), danach im Editor editierbar |
+| Streckenentwurf | `python tools/track/generate_stage.py <etappe>` (Abschnittsliste → Curve3D, Stützpunkte alle 4 m, Treueprüfung „TREUE: …“ mit Warnung bei abgeflachten Kuppen), danach im Editor editierbar (ADR 0005 Nachtrag) |
 | Menüs | Startszene `scenes/main_menu.tscn` (`MainMenu`: Etappe starten → `CarSelectMenu` (3D-Vorschau, Eigenschaften, Lackierungen) → Rennen; Einstellungen; Beenden); `scripts/ui/settings_menu.gd` (`SettingsMenu`) für Haupt- **und** Pausenmenü; Look über `scripts/ui/ui_style.gd` |
 | Rennen | `scenes/race.tscn` (`Race`): Countdown, Zeit, Zwischenzeiten, Reset +3 s, Bestzeit in `user://bestzeiten.cfg`, Pause → Einstellungen/Hauptmenü |
 | Bestzeit-Geist | `scripts/race/ghost_data.gd` (`GhostData`: 10 Hz Position + Quaternion, Interpolation, Datei `user://geister/<Etappe>__<auto>.geist`), `ghost_car.gd` (`GhostCar`: halbtransparent, ohne Kollision); Schalter `[geist] anzeigen` (ADR 0009) |
@@ -87,7 +87,7 @@ Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Test
 | Look | `scripts/core/toon.gd` – Toon-Diffuse + Inverted-Hull-Kontur; Blender-Materialnamen als Schnittstelle (ADR 0006) |
 
 **Tests** (im Hauptordner, Godot-Konsole):
-- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (161 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes)
+- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (171 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappen-Aufbau)
 - `… res://tests/autopilot.tscn -- auto=kompakt|turbo [geist=user://x.geist]` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit), optional als Geist gespeichert.
 
 ## 4. Projektstruktur
@@ -123,6 +123,7 @@ Rally/
 6. **Fahrzeug-/Lackierungsauswahl** ✔ mit 3D-Vorschau, gespeichert (2026-12-14)
    **Bestzeit-Geist** ✔ (Aufzeichnung, Speicherung je Etappe/Auto, Wiedergabe, Schalter) (2026-12-14)
    **Pace Notes im HUD** ✔ (automatisch aus der Mittellinie, Symbole + Text, Schalter) (2026-12-14)
+   **Streckengenerator verfeinert** ✔ (Kuppen wie geplant, Aufbau-Test) (2026-12-14)
    *Als Nächstes:* Staubpartikel + synthetischer Motorsound; weitere Etappen
 7. Weitere Umgebungen/Etappen (Wüste, Schnee, Tal), Untergründe, drittes/viertes Auto
 8. Polishing, Windows-Export
