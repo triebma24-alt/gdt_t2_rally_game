@@ -264,11 +264,12 @@ func _build_road() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hw := road_width * 0.5
 	var outer := hw + shoulder_width
-	# Querschnitt: (seitlicher Abstand, Höhe, Farbe)
+	# Querschnitt: (seitlicher Abstand, Höhe, Farbe). Außen eine Schürze 1,3 m nach unten: deckt Lücken,
+	# wo das 5-m-Geländeraster eine Kuppe nicht ganz nachbildet (sonst „schwebt“ die Fahrbahn).
 	var profile := [
-		[-outer, -0.45, shoulder_color], [-hw, 0.04, shoulder_color], [-hw + 0.6, 0.06, road_color],
+		[-outer - 0.3, -1.3, verge_color], [-outer, -0.45, shoulder_color], [-hw, 0.04, shoulder_color], [-hw + 0.6, 0.06, road_color],
 		[0.0, 0.10, road_color], [hw - 0.6, 0.06, road_color], [hw, 0.04, shoulder_color],
-		[outer, -0.45, shoulder_color],
+		[outer, -0.45, shoulder_color], [outer + 0.3, -1.3, verge_color],
 	]
 	var cols := profile.size()
 	for i in _samples.size():
