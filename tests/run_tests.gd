@@ -465,9 +465,14 @@ func _test_pace_notes() -> void:
 	var crests := pn.filter(func(n): return n.kind == PaceNotes.Kind.CREST)
 	# definiert: 13 Kurven, davon L25/R250 bewusst unter der Ansage-Schwelle
 	check(corners.size() >= 11 and corners.size() <= 13, "Etappe: Kurven angesagt (%d von 13 definierten)" % corners.size())
-	check(crests.any(func(n): return absf(n.offset - 560.0) < 30.0), "Etappe: Kuppe bei ≈560 m (Streckendefinition)")
-	var vertical := pn.filter(func(n): return not n.is_corner())
-	check(vertical.size() >= 2 and vertical.size() <= 10, "Etappe: Kuppen/Senken in sinnvoller Zahl (%d)" % vertical.size())
+	# geplante Kuppen (generate_stage.py, waagerechte Distanz) – Kurven-Offsets sind 3D-Bogenlänge, daher etwas größer
+	for cd in [560.0, 1330.0, 2050.0]:
+		var hit := crests.filter(func(n): return n.offset >= cd - 5.0 and n.offset <= cd + 25.0)
+		check(hit.size() == 1, "Etappe: geplante Kuppe bei %d m angesagt (%s)" % [cd, ", ".join(hit.map(func(n): return "%d m" % roundi(n.offset)))])
+	check(crests.size() == 3, "Etappe: keine zusätzlichen Kuppen (%d)" % crests.size())
+	var dips := pn.filter(func(n): return n.kind == PaceNotes.Kind.DIP)
+	var near_crest := dips.filter(func(d): return crests.any(func(c): return absf(c.offset - d.offset) < 40.0))
+	check(near_crest.is_empty(), "Etappe: keine Flanken-Senken an den Kuppen (%d)" % near_crest.size())
 	var tight := corners.filter(func(n): return n.grade <= 2)
 	check(tight.size() >= 2, "Etappe: enge Kurven (R35/R40) als Stufe ≤ 2 (%d)" % tight.size())
 	var sorted := true

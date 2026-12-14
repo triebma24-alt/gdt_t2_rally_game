@@ -28,8 +28,9 @@ STAGES = {
     ),
 }
 
-STEP = 2.0          # Abtastung der Rohlinie in Metern
-CONTROL_EVERY = 12  # jeder n-te Abtastpunkt wird Kontrollpunkt (=> ~24 m)
+STEP = 2.0          # Abtastung der Rohlinie in Metern (waagerechter Abstand, exakt gleichmäßig)
+CONTROL_EVERY = 2   # jeder n-te Abtastpunkt wird Kontrollpunkt (=> 4 m; bei 24 m flachten Kuppen auf ~10–20 % ab)
+MIN_CREST_FIDELITY = 0.9  # Kuppen müssen in der fertigen Kurve mind. so stark ausgeprägt sein wie geplant
 
 
 def polyline(segments):
@@ -57,6 +58,74 @@ def polyline(segments):
                 heading += dphi / 2
                 pts.append((x, z))
     return pts
+
+
+def resample(pts, step=STEP):
+    """Polylinie auf exakt gleichen waagerechten Abstand bringen (Kurvenabschnitte haben sonst
+    leicht längere Schritte -> Höhen und Kuppen würden entlang der Strecke verrutschen)."""
+    d = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        d.append(d[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    out = []
+    i = 0
+    x = 0.0
+    while x <= d[-1] + 1e-6:
+        while i < len(d) - 2 and d[i + 1] < x:
+            i += 1
+        f = (x - d[i]) / max(d[i + 1] - d[i], 1e-9)
+        f = min(max(f, 0.0), 1.0)
+        out.append((pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f))
+        x += step
+    return out
+
+
+def bezier_points(ctrl, tangents, per_segment=24):
+    """Fertige Curve3D (Catmull-Rom als Bezier) dicht auswerten – für die Treueprüfung."""
+    out = []
+    for i in range(len(ctrl) - 1):
+        p0, p3 = ctrl[i], ctrl[i + 1]
+        p1 = [p0[k] + tangents[i][k] for k in range(3)]
+        p2 = [p3[k] - tangents[i + 1][k] for k in range(3)]
+        for j in range(per_segment):
+            t = j / per_segment
+            u = 1 - t
+            out.append([u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k] for k in range(3)])
+    out.append(list(ctrl[-1]))
+    return out
+
+
+def fidelity(raw, curve_pts, crests):
+    """Vergleicht die fertige Kurve mit der Rohlinie über die waagerechte Strecke:
+    max. Lage-/Höhenabweichung und Ausprägung jeder Kuppe (Höhen-Krümmung Kurve / Plan)."""
+    xz = resample([(p[0], p[2]) for p in curve_pts])
+    # Höhen der Kurve auf dieselbe waagerechte Teilung bringen
+    d = [0.0]
+    for a, b in zip(curve_pts, curve_pts[1:]):
+        d.append(d[-1] + math.hypot(b[0] - a[0], b[2] - a[2]))
+    ys = []
+    j = 0
+    for i in range(len(xz)):
+        x = i * STEP
+        while j < len(d) - 2 and d[j + 1] < x:
+            j += 1
+        f = min(max((x - d[j]) / max(d[j + 1] - d[j], 1e-9), 0.0), 1.0)
+        ys.append(curve_pts[j][1] + (curve_pts[j + 1][1] - curve_pts[j][1]) * f)
+    n = min(len(xz), len(raw))
+    lat = max(math.hypot(xz[i][0] - raw[i][0], xz[i][1] - raw[i][2]) for i in range(n))
+    hgt = max(abs(ys[i] - raw[i][1]) for i in range(n))
+    w = 4
+
+    def vc(h, i):
+        return (h[i + w] - 2 * h[i] + h[i - w]) / ((w * STEP) ** 2)
+
+    rh = [p[1] for p in raw]
+    ratios = []
+    for cd, ch, cw in crests:
+        i = int(round(cd / STEP))
+        plan = vc(rh, i)
+        got = min(vc(ys, k) for k in range(i - 3, i + 4)) if ch > 0 else max(vc(ys, k) for k in range(i - 3, i + 4))
+        ratios.append(got / plan)
+    return lat, hgt, ratios
 
 
 def heights(n, seed, amp, crests):
@@ -92,7 +161,7 @@ def check_self_intersection(pts, min_dist=35.0):
 def main():
     name = sys.argv[1]
     cfg = STAGES[name]
-    pts2 = polyline(cfg["segments"])
+    pts2 = resample(polyline(cfg["segments"]))
     hs = heights(len(pts2), cfg["seed"], cfg["height_amp"], cfg["crests"])
     pts = [(p[0], h, p[1]) for p, h in zip(pts2, hs)]
     clash = check_self_intersection(pts2)
@@ -103,13 +172,22 @@ def main():
     if ctrl[-1] != pts[-1]:
         ctrl.append(pts[-1])
     data = []
+    tangents = []
     for i, p in enumerate(ctrl):
         a = ctrl[max(i - 1, 0)]
         b = ctrl[min(i + 1, len(ctrl) - 1)]
         t = [(b[k] - a[k]) / 6.0 for k in range(3)]
         if i == 0 or i == len(ctrl) - 1:
             t = [v * 2.0 for v in t]
+        tangents.append(t)
         data += [-t[0], -t[1], -t[2], t[0], t[1], t[2], p[0], p[1], p[2]]
+
+    lat, hgt, ratios = fidelity(pts, bezier_points(ctrl, tangents), cfg["crests"])
+    print("TREUE: Lage max %.2f m, Höhe max %.2f m, Kuppen-Ausprägung %s"
+          % (lat, hgt, ", ".join("%.0f %%" % (r * 100) for r in ratios)))
+    bad = [cfg["crests"][i][0] for i, r in enumerate(ratios) if r < MIN_CREST_FIDELITY]
+    if bad:
+        print("WARNUNG: Kuppen bei %s m sind in der Kurve abgeflacht oder gekippt" % bad)
 
     length = (len(pts) - 1) * STEP
     os.makedirs("data/stages", exist_ok=True)
