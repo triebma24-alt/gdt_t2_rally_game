@@ -25,6 +25,7 @@ var _desc: Label
 var _rating_bars := {}       # Eigenschaft -> Array[Panel]
 var _swatches: HBoxContainer
 var _livery_name: Label
+var _ghost_toggle: CheckButton
 var _start: Button
 
 
@@ -116,6 +117,15 @@ func _ready() -> void:
 	col.add_child(_swatches)
 	_livery_name = UiStyle.label("", 24)
 	col.add_child(_livery_name)
+	col.add_child(Control.new())
+	_ghost_toggle = CheckButton.new()
+	_ghost_toggle.name = "GeistSchalterAuswahl"
+	_ghost_toggle.text = "Bestzeit-Geist mitfahren lassen"
+	_ghost_toggle.add_theme_font_size_override("font_size", 24)
+	_ghost_toggle.toggled.connect(func(on: bool):
+		Settings.ghost_enabled = on
+		Settings.save_settings())
+	col.add_child(_ghost_toggle)
 
 	# --- Buttons unten
 	var row := HBoxContainer.new()
@@ -198,6 +208,7 @@ func open() -> void:
 	var stats := Settings.selected_stats()
 	car_index = maxi(CarCatalog.index_of(stats.id), 0)
 	livery_index = Settings.selected_livery
+	_ghost_toggle.set_pressed_no_signal(Settings.ghost_enabled)
 	_refresh()
 	visible = true
 	_start.grab_focus()

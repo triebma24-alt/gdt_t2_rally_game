@@ -12,6 +12,8 @@ static var path := DEFAULT_PATH
 static var show_help := true
 ## Zuletzt gewähltes Fahrzeug (CarStats.id) und Lackierung (Index in CarStats.liveries).
 static var selected_car := ""
+## Bestzeit-Geist im Rennen anzeigen (ADR 0009).
+static var ghost_enabled := true
 static var selected_livery := 0
 
 static var _loaded := false
@@ -27,6 +29,7 @@ static func load_once() -> void:
 static func load_settings() -> void:
 	_loaded = true
 	show_help = true
+	ghost_enabled = true
 	selected_car = ""
 	selected_livery = 0
 	InputSetup.apply_defaults()
@@ -35,6 +38,7 @@ static func load_settings() -> void:
 		_validate_selection()
 		return
 	show_help = bool(cfg.get_value("hud", "seitenleiste", true))
+	ghost_enabled = bool(cfg.get_value("geist", "anzeigen", true))
 	selected_car = str(cfg.get_value("auswahl", "auto", ""))
 	var liv = cfg.get_value("auswahl", "lackierung", 0)
 	selected_livery = liv if liv is int else 0
@@ -49,6 +53,7 @@ static func load_settings() -> void:
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("hud", "seitenleiste", show_help)
+	cfg.set_value("geist", "anzeigen", ghost_enabled)
 	cfg.set_value("auswahl", "auto", selected_car)
 	cfg.set_value("auswahl", "lackierung", selected_livery)
 	for action in InputSetup.DEFAULTS:
@@ -88,6 +93,7 @@ static func _validate_selection() -> void:
 static func reset_defaults() -> void:
 	InputSetup.apply_defaults()
 	show_help = true
+	ghost_enabled = true
 	save_settings()
 
 

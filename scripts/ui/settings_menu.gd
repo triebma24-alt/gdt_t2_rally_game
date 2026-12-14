@@ -11,6 +11,7 @@ var _listen_action := ""
 var _listen_slot := -1
 var _message: Label
 var _help_toggle: CheckButton
+var _ghost_toggle: CheckButton
 var _back: Button
 
 
@@ -78,6 +79,12 @@ func _ready() -> void:
 	_help_toggle.add_theme_font_size_override("font_size", 24)
 	_help_toggle.toggled.connect(_on_help_toggled)
 	col.add_child(_help_toggle)
+	_ghost_toggle = CheckButton.new()
+	_ghost_toggle.name = "GeistSchalter"
+	_ghost_toggle.text = "Bestzeit-Geist im Rennen anzeigen"
+	_ghost_toggle.add_theme_font_size_override("font_size", 24)
+	_ghost_toggle.toggled.connect(_on_ghost_toggled)
+	col.add_child(_ghost_toggle)
 
 	_message = UiStyle.label("", 22, UiStyle.OK_COLOR)
 	_message.custom_minimum_size = Vector2(0, 34)
@@ -126,6 +133,7 @@ func _refresh() -> void:
 			var b: Button = _buttons["%s:%d" % [action, slot]]
 			b.text = InputSetup.key_name(keys[slot])
 	_help_toggle.set_pressed_no_signal(Settings.show_help)
+	_ghost_toggle.set_pressed_no_signal(Settings.ghost_enabled)
 
 
 func _start_listen(action: String, slot: int) -> void:
@@ -194,6 +202,12 @@ func _on_help_toggled(on: bool) -> void:
 	Settings.show_help = on
 	Settings.save_settings()
 	_show("Bedienungshilfe " + ("eingeblendet." if on else "ausgeblendet."), UiStyle.OK_COLOR)
+
+
+func _on_ghost_toggled(on: bool) -> void:
+	Settings.ghost_enabled = on
+	Settings.save_settings()
+	_show("Bestzeit-Geist " + ("eingeschaltet (ab dem nächsten Start)." if on else "ausgeschaltet (ab dem nächsten Start)."), UiStyle.OK_COLOR)
 
 
 func _on_reset() -> void:

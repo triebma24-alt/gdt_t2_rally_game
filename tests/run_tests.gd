@@ -6,6 +6,8 @@ var _failures := 0
 
 
 const TEST_SETTINGS := "user://test_settings.cfg"
+const TEST_BEST := "user://test_bestzeiten.cfg"
+const TEST_GHOSTS := "user://test_geister"
 
 
 func _ready() -> void:
@@ -15,8 +17,10 @@ func _ready() -> void:
 	_test_settings()
 	await _test_ui()
 	await _test_car_selection()
+	await _test_ghost()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
+	_cleanup_ghost_files()
 	print("TESTS: %s (%d Fehler)" % ["OK" if _failures == 0 else "FEHLGESCHLAGEN", _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -224,6 +228,151 @@ func _test_car_selection() -> void:
 	menu.queue_free()
 	await frames(1)
 	Settings.select_car("kompakt", 0)
+
+
+func _cleanup_ghost_files() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_BEST))
+	var dir := ProjectSettings.globalize_path(TEST_GHOSTS)
+	if DirAccess.dir_exists_absolute(dir):
+		for f in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir.path_join(f))
+		DirAccess.remove_absolute(dir)
+
+
+func _new_race(stats_path: String) -> Race:
+	var race: Race = load("res://scenes/race.tscn").instantiate()
+	race.best_path = TEST_BEST
+	race.ghost_dir = TEST_GHOSTS
+	race.car_stats = load(stats_path)
+	add_child(race)
+	return race
+
+
+func _test_ghost() -> void:
+	print("Bestzeit-Geist")
+	_cleanup_ghost_files()
+	# --- Aufzeichnung + Interpolation (synthetische Fahrt: 10 m/s geradeaus, Drehung um Y)
+	var g := GhostData.new()
+	g.interval = 0.1
+	var t := 0.0
+	while t <= 2.0 + 0.0001:
+		g.record(t, Transform3D(Basis(Vector3.UP, t * 0.5), Vector3(0, 1, -10.0 * t)))
+		t += 1.0 / 120.0
+	check(g.sample_count() == 21, "10 Hz über 2 s -> 21 Proben (%d)" % g.sample_count())
+	check(is_equal_approx(g.duration(), 2.0), "Dauer 2 s")
+	var mid := g.transform_at(1.05)
+	check(mid.origin.distance_to(Vector3(0, 1, -10.5)) < 0.01, "Position zwischen Proben interpoliert")
+	check(absf(mid.basis.get_euler().y - 0.525) < 0.01, "Ausrichtung interpoliert")
+	check(g.transform_at(99.0).origin.is_equal_approx(g.transform_at(2.0).origin), "nach dem Ende: letzte Probe")
+	check(g.transform_at(-1.0).origin.is_equal_approx(Vector3(0, 1, 0)), "vor dem Start: erste Probe")
+
+	# --- Speichern / Laden / kaputte Dateien
+	g.time = 83.25
+	g.car_id = "kompakt"
+	g.livery = 2
+	var path := TEST_GHOSTS + "/einzel.geist"
+	check(g.save(path) == OK and FileAccess.file_exists(path), "Geist gespeichert")
+	var l := GhostData.load_file(path)
+	check(l != null and l.sample_count() == 21 and is_equal_approx(l.time, 83.25) and l.livery == 2 and l.car_id == "kompakt", "Geist geladen (Proben, Zeit, Auto, Lackierung)")
+	check(l != null and l.transform_at(1.05).origin.distance_to(mid.origin) < 0.001, "geladener Geist spielt identisch ab")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("kein geist")
+	f.close()
+	check(GhostData.load_file(path) == null, "beschädigte Datei -> kein Geist")
+	var old := g.to_dict()
+	old["version"] = 0
+	check(GhostData.from_dict(old) == null, "veraltete Version -> kein Geist")
+	old = g.to_dict()
+	old["data"] = PackedFloat32Array([1, 2, 3])
+	check(GhostData.from_dict(old) == null, "unvollständige Proben -> kein Geist")
+	check(GhostData.load_file(TEST_GHOSTS + "/gibtsnicht.geist") == null, "fehlende Datei -> kein Geist")
+
+	# --- Rennen: Lauf aufzeichnen, als Bestzeit + Geist speichern
+	Settings.ghost_enabled = true
+	var race := _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	check(race.ghost == null, "ohne Bestzeit kein Geist")
+	race._countdown = 0.0
+	await frames(2)
+	race.car.player_controlled = false
+	race.car.throttle_input = 1.0
+	await frames(240)
+	for gi in range(1, race.stage.gate_offsets.size()):
+		race._on_gate_entered(gi, race.car)
+	check(race.state == Race.State.FINISHED, "Lauf beendet")
+	var gp := race.ghost_path()
+	check(FileAccess.file_exists(gp), "Geist zur Bestzeit gespeichert (%s)" % gp.get_file())
+	var saved := GhostData.load_file(gp)
+	check(saved != null and is_equal_approx(saved.time, race.best_time), "Geist-Zeit = Bestzeit")
+	check(saved != null and absf(saved.duration() - race.race_time) <= 0.11, "Aufzeichnung deckt die Fahrzeit ab (%.2f s)" % race.race_time)
+	var moved := saved.transform_at(saved.duration()).origin.distance_to(saved.transform_at(0.0).origin) if saved else 0.0
+	check(moved > 15.0, "Geist bewegt sich (%.0f m)" % moved)
+	var best1 := race.best_time
+	race.queue_free()
+	await frames(2)
+
+	# --- Nächster Versuch: Geist wird geladen und läuft synchron zur Fahrzeit
+	race = _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	check(is_equal_approx(race.best_time, best1), "Bestzeit geladen")
+	check(race.ghost != null and race.ghost.is_inside_tree(), "Geist erscheint beim nächsten Versuch")
+	if race.ghost:
+		var bodies := race.ghost.find_children("*", "CollisionObject3D", true, false)
+		check(bodies.is_empty(), "Geist hat keine Kollision")
+		check(race.ghost.material().transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and race.ghost.material().albedo_color.a < 0.5, "Geist halbtransparent")
+		race._countdown = 0.0
+		await frames(122)
+		var expect := race.best_ghost.transform_at(race.race_time).origin
+		check(race.ghost.global_position.distance_to(expect) < 0.5, "Geist folgt der Aufzeichnung (t=%.2f s)" % race.race_time)
+		check(race.ghost.global_position.distance_to(race.best_ghost.transform_at(0.0).origin) > 2.0, "Geist ist losgefahren")
+	# langsamerer Lauf überschreibt den Geist nicht
+	race.penalty = 500.0
+	for gi in range(1, race.stage.gate_offsets.size()):
+		race._on_gate_entered(gi, race.car)
+	var after := GhostData.load_file(race.ghost_path())
+	check(after != null and is_equal_approx(after.time, best1), "langsamerer Lauf behält alten Geist")
+	race.queue_free()
+	await frames(2)
+
+	# --- Schalter aus: kein Geist; Einstellung wird gespeichert
+	Settings.ghost_enabled = false
+	Settings.save_settings()
+	Settings.load_settings()
+	check(not Settings.ghost_enabled, "Geist-Schalter gespeichert")
+	race = _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	check(race.ghost == null and race.best_ghost != null, "Schalter aus -> Geist geladen, aber nicht gezeigt")
+	race.queue_free()
+	await frames(2)
+	# anderes Auto -> eigener Geist (keiner vorhanden)
+	Settings.ghost_enabled = true
+	race = _new_race("res://data/cars/turbo.tres")
+	await frames(2)
+	check(race.ghost == null and race.best_time == 0.0, "Geist + Bestzeit getrennt je Fahrzeug")
+	race.queue_free()
+	await frames(2)
+	# Schalter in den Menüs
+	var menu := SettingsMenu.new()
+	add_child(menu)
+	menu.open()
+	var sw := menu.find_child("GeistSchalter", true, false) as CheckButton
+	check(sw.button_pressed, "Einstellungsmenü zeigt Geist-Schalter (an)")
+	sw.button_pressed = false
+	check(not Settings.ghost_enabled, "Schalter im Einstellungsmenü schaltet aus")
+	Settings.reset_defaults()
+	check(Settings.ghost_enabled, "Standard: Geist an")
+	menu.queue_free()
+	var cs := CarSelectMenu.new()
+	add_child(cs)
+	cs.open()
+	var sw2 := cs.find_child("GeistSchalterAuswahl", true, false) as CheckButton
+	sw2.button_pressed = false
+	Settings.load_settings()
+	check(not Settings.ghost_enabled, "Schalter im Auswahlmenü schaltet aus und speichert")
+	sw2.button_pressed = true
+	cs.queue_free()
+	await frames(1)
+	_cleanup_ghost_files()
 
 
 func _run() -> void:
