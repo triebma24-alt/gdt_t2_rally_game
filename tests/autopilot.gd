@@ -1,16 +1,20 @@
 extends Node
 ## Fahrbarkeitstest: ein einfacher Autopilot fährt die Etappe ab (Lenken auf einen Punkt voraus,
 ## Tempo nach Krümmung). Prüft, dass Physik + Strecke ohne Überschlag/Durchfallen bis ins Ziel tragen.
-##   GODOT_MCP_RUNTIME=0 Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/autopilot.tscn [-- auto=turbo]
+##   GODOT_MCP_RUNTIME=0 Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/autopilot.tscn [-- auto=turbo] [geist=user://autopilot.geist]
+## Mit `geist=` wird die Fahrt als Geist-Datei gespeichert (z. B. für Sichtprüfungen der Wiedergabe).
 
 @export var car_path := "res://data/cars/kompakt.tres"
 @export var time_limit := 400.0
+var ghost_out := ""
 
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("auto="):
 			car_path = "res://data/cars/%s.tres" % arg.substr(5)
+		elif arg.begins_with("geist="):
+			ghost_out = arg.substr(6)
 	var race: Race = load("res://scenes/race.tscn").instantiate()
 	race.save_best = false
 	race.car_stats = load(car_path)
@@ -52,4 +56,6 @@ func _ready() -> void:
 	print("AUTOPILOT %s: %s, Zeit %s, Resets %d, Vmax %.0f km/h" % [
 		car_path.get_file(), "ZIEL" if ok else "NICHT IM ZIEL", Hud.format_time(race.race_time + race.penalty),
 		roundi(race.penalty / race.reset_penalty), max_speed])
+	if ok and ghost_out != "" and race.best_ghost:
+		print("Geist gespeichert: %s (%d Proben, Fehler %d)" % [ghost_out, race.best_ghost.sample_count(), race.best_ghost.save(ghost_out)])
 	get_tree().quit(0 if ok else 1)
