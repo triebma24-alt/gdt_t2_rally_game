@@ -242,3 +242,55 @@ committet) → Zeile geprüft, Rest nachgezogen.
 ### 2c.5 Stand
 Fahrzeugauswahl fertig. Nächste Kandidaten: Bestzeit-Geist, Pace Notes im HUD, Staub + Motorsound,
 weitere Etappen, drittes Auto (Geländewagen).
+
+---
+
+## Sitzung 2d – 2026-12-14 – Bestzeit-Geist
+
+### 2d.1 Auftrag
+> **USER:** (1) Die sechs Commits nach `origin/main` pushen. (2) Bestzeit-Geist: Position/Ausrichtung
+> während eines gültigen Laufs aufzeichnen, mit der Bestzeit je Etappe und Fahrzeug speichern; bei
+> vorhandener Bestzeit halbtransparentes Geisterfahrzeug ohne Kollision abspielen; Schalter (Standard an);
+> Headless-Tests für Aufzeichnen, Speichern/Laden, Abspielen; Screenshot im Rennen; Doku.
+
+### 2d.2 Push
+`CMD:` `git push origin main` → `8952016..f7409c0 main -> main` (ohne Anmeldung)
+
+### 2d.3 Umsetzung
+**CLAUDE:** Entscheidungen in **ADR 0009**.
+- `GhostData`: 10 Hz, 7 Floats je Probe (Position + Quaternion), Interpolation (lerp/slerp), Binärdatei
+  mit Kennung + Version; beschädigte, fremde, veraltete oder unvollständige Dateien → kein Geist.
+- `Race`: zeichnet jeden Lauf auf; bei neuer Bestzeit `user://geister/Herbstwald_Etappe_1__<auto>.geist`;
+  lädt den Geist nur, wenn seine Zeit zur gespeicherten Bestzeit passt; spielt ihn zur Fahrzeit ab.
+  Pfade für Tests umleitbar (`best_path`, `ghost_dir`).
+- `GhostCar`: gleiches Modell mit einem unbeleuchteten, halbtransparenten blauen Material, kein
+  Physik-Körper, schwebendes Schild „Bestzeit …“, nahe Spieler/Kamera stärker ausgeblendet.
+- Schalter „Bestzeit-Geist“ in `settings.cfg` (`[geist] anzeigen`, Standard an) im Einstellungsmenü und in
+  der Fahrzeugauswahl; Schalter zeigen ihren Zustand jetzt als Text („…: An“ orange / „…: Aus“).
+- Autopilot: `geist=<pfad>` speichert die Fahrt als Geist (für Sichtprüfungen).
+
+### 2d.4 Prüfung
+`CMD:` `lsp_project_diagnostics` → 20 Skripte, 0 Fehler
+`CMD:` `run_tests.tscn` → **TESTS: OK, 124 Prüfungen**, Log ohne `ERROR` (neu: 33 Geist-Prüfungen –
+Abtastung, Interpolation von Position/Ausrichtung, Speichern/Laden, kaputte/veraltete/fehlende Dateien,
+Lauf → Geist zur Bestzeit, nächster Versuch zeigt Geist synchron, keine Kollision, halbtransparent,
+langsamer Lauf behält alten Geist, Schalter aus, getrennt je Fahrzeug, Schalter in beiden Menüs).
+`CMD:` Autopilot Kompakt mit `geist=` (1:31.91, 920 Proben) und Turbo (1:24.02) im Ziel.
+
+**CLAUDE:** Gefundene Probleme:
+- Test „beschädigte Datei“: `get_var` meldete einen Engine-Fehler → Dateikennung „RGST“ vorangestellt.
+- Erwartete Fahrstrecke im Test zu hoch angesetzt (Auto beschleunigt in 2 s nur ~8 m) → Erwartung angepasst.
+- Headless „material is null“ beim Geist → Toon-Oberflächenmaterialien des Modells entfernt, nur ein Material.
+- Live konnte `execute_code` keine Klassen laden → `Race.use_ghost_file()` ergänzt.
+
+`CMD:` Screenshots 1920×1080 im Rennen mit Autopilot-Geist: Geist fährt blau-halbtransparent voraus,
+Schild „Bestzeit 01:31.91“ lesbar; am Start überlagern sich Geist und Spieler ohne Kollision.
+Korrigiert: Geist zu blass und Schild zu klein → kräftigeres Blau, Schild in fester Bildschirmgröße;
+Geist zwischen Kamera und Spieler füllte groß das Bild → nahe der Kamera ausgeblendet. Einstellungsmenü
+und Fahrzeugauswahl mit Schalter geprüft. Prüfdatei `autopilot_kompakt.geist` danach gelöscht.
+Hinweis: Die vorhandene Bestzeit (2:04.43, Kompakt) stammt aus der Zeit vor dem Geist – ihr Geist entsteht
+mit der nächsten neuen Bestzeit.
+
+### 2d.5 Stand
+Bestzeit-Geist fertig. Nächste Kandidaten: Pace Notes im HUD, Staub + Motorsound, weitere Etappen,
+drittes Auto.
