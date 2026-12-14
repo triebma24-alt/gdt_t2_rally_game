@@ -388,3 +388,53 @@ danach „Kuppe“), am Scheitel (Straße fällt dahinter ab, Checkpoint-Tor ste
 
 ### 2f.6 Stand
 Streckengenerator verfeinert. Nächster Baustein laut User: Staubpartikel und Motorsound.
+
+---
+
+## Sitzung 2g – 2026-12-14 – Staub-Partikel und synthetischer Ton
+
+### 2g.1 Auftrag
+> **USER:** (1) Die sieben Commits nach `origin/main` pushen. (2) Staub-/Untergrund-Partikel an den Rädern
+> (Driften, Rutschen, dezent bei Landungen, ohne Sicht zu blockieren) und synthetischer Motorsound
+> (Drehzahl, Gas/Last, Gangwechsel, Tempo) plus Effekte (Reifen/Drift, Zaun-/Felskontakt, Reset/Ziel),
+> Lautstärke-Option; Headless-Tests, Prüfung im Spiel/Screenshot/Log, Doku.
+
+### 2g.2 Push
+`CMD:` `git push origin main` → `adde7fa..3ed2d93 main -> main` (ohne Anmeldung)
+
+### 2g.3 Umsetzung
+**CLAUDE:** Entscheidungen in **ADR 0011**.
+- `Car`: `wheel_states()`, Signale `landed` (nach ≥ 0,18 s Flug) und `impact` (Hindernis-Metadatum an
+  Zäunen, Baumstämmen, Felsen im `StageBuilder`); Handbremse zählt als Schleifen der Hinterräder.
+- `CarEffects`: GPU-Partikel je Rad, Farbe/Deckkraft je Untergrund (Asphalt keiner), Staubring bei
+  Landungen, weiche Wolke aus Verlauf, Ausblenden nahe der Kamera.
+- `EngineSynth`, `TireSynth`, `Sfx`, `CarAudio`, `AudioSetup`: Motor (Zündfrequenz + Obertöne, Last,
+  Glättung, Schaltpause), Reifen (Knirschen/Rascheln/Quietschen), Effekte (Anprall, Landung, Reset,
+  Countdown 3·kurz + LOS, Ziel, Bestzeit-Fanfare); Busse Motor/Effekte.
+- Einstellungen: Gesamt/Motor/Effekte 0–100 % (`[audio]`, Standard 80 %); Menü **zweispaltig**
+  (links Steuerung, rechts Anzeige + Ton), weil einspaltig die Höhe ausgereizt war.
+
+### 2g.4 Prüfung
+`CMD:` `lsp_project_diagnostics` → 28 Skripte, 0 Fehler
+`CMD:` `run_tests.tscn` → **TESTS: OK, 216 Prüfungen**, Log ohne `ERROR` (neu 45: Effektklänge ohne
+Übersteuerung, Motor-Tonhöhe per Goertzel bei 1500/6000 U/min, Last lauter, Drehzahl geglättet, keine
+Knackser, Reifen still/knirschend/quietschend, Staub-Formel je Untergrund/Tempo/Luft, im Rennen:
+Countdown-Töne, Leerlauf/Gas, Schaltpause, Drift → Staub in Untergrundfarbe + Reifengeräusch, Kamera-
+Ausblendung, Reset-Ton, kein Staub im Stand, Sprung aus 3 m → Landung + Staub + Ton, Fahrt gegen
+Hindernis-Wand → Anprall + Ton, Ziel-Fanfare, Lautstärken/Busse/Speichern/Fehlwerte/Standard, Regler im
+Menü, Menü passt auf 1920×1080).
+`CMD:` Autopilot → Kompakt 1:34.33, Turbo 1:27.23, 0 Resets (unverändert).
+
+**CLAUDE:** Gefunden und behoben: Generator-Player starteten vor dem Einhängen in den Szenenbaum
+(„Playback can only happen when a node is inside the scene tree“) → `autoplay`.
+
+`CMD:` Im laufenden Spiel (1920×1080): ungelenkte Fahrt in die erste Kurve → Baum, erkannt als
+`aufprall_hart`, Motor ~4000 U/min, Reifen-/Staub-Emitter aktiv; gezielter Handbremsen-Drift auf Schotter
+→ bräunliche Staubwolken hinter den Rädern, Sicht frei; Pausen-Einstellungen zweispaltig mit drei
+Lautstärke-Reglern. Laufzeit-Log ohne Fehler/Warnungen. (Hinweis zum Testen: Ein Auto ohne
+Spielersteuerung behält nach dem Countdown `brake_input = 1` – für Skripttests vorher zurücksetzen.)
+Gehört werden konnte der Klang hier nicht – bitte beim Probefahren auf Lautstärke/Charakter achten.
+
+### 2g.5 Stand
+Staub und Ton fertig. Nächste Kandidaten: weitere Etappen/Umgebungen, drittes Auto, Feintuning der
+Klänge nach Probehören.

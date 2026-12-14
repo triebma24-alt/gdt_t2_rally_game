@@ -1,7 +1,7 @@
 # CLAUDE.md – Rallye Spiel (Arbeitstitel, Godot 4.8)
 
 > Einstiegspunkt für jede neue Claude-Code-Sitzung.
-> Stand: 2026-12-14 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes** (1 Etappe, 2 Autos, Zeitnahme).
+> Stand: 2026-12-14 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton** (1 Etappe, 2 Autos, Zeitnahme).
 > Arbeitstitel: **Rallye Spiel** (`project.godot` → `config/name`). Konzept: ADR 0003.
 
 ## 1. Projektziel
@@ -67,7 +67,7 @@ im Hauptordner. Dann: im Worktree schreiben → committen → im Hauptordner `gi
 vom Editor erzeugte Dateien (`*.import`, `*.uid`, `project.godot`) vorher in den Worktree übernehmen.
 Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Tests dort ausführen.
 
-## 3. Architektur (ADRs 0002–0010)
+## 3. Architektur (ADRs 0002–0011)
 | Bereich | Umsetzung |
 |---|---|
 | Technik | Forward+, Jolt, 120 Hz Physik, 1920×1080 `canvas_items`/`expand` (ADR 0002) |
@@ -80,14 +80,16 @@ Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Test
 | Rennen | `scenes/race.tscn` (`Race`): Countdown, Zeit, Zwischenzeiten, Reset +3 s, Bestzeit in `user://bestzeiten.cfg`, Pause → Einstellungen/Hauptmenü |
 | Bestzeit-Geist | `scripts/race/ghost_data.gd` (`GhostData`: 10 Hz Position + Quaternion, Interpolation, Datei `user://geister/<Etappe>__<auto>.geist`), `ghost_car.gd` (`GhostCar`: halbtransparent, ohne Kollision); Schalter `[geist] anzeigen` (ADR 0009) |
 | Pace Notes | `scripts/race/pace_notes.gd` (`PaceNotes`: Kurven Stufe 6…1/Haarnadel, „lang“, Kuppe/Senke aus der Mittellinie), Symbole `scripts/ui/pace_icon.gd` (`PaceIcon`), HUD-Panel oben mittig; Schalter `[hud] pacenotes` (ADR 0010) |
+| Partikel | `scripts/vehicle/car_effects.gd` (`CarEffects`): Staub je Rad nach Untergrund (`Surfaces` „dust“), Landestaub, Ausblenden nahe der Kamera; `Car.wheel_states()`, Signale `landed`/`impact` (ADR 0011) |
+| Ton | `scripts/audio/`: `EngineSynth` (Motor), `TireSynth` (Reifen), `Sfx` (Effekte), `CarAudio` (Knoten), `AudioSetup` (Busse Motor/Effekte) – alles synthetisch (ADR 0011) |
 | Kamera | `scripts/camera/camera_rig.gd` (`CameraRig`): Verfolger / Cockpit (Kabine ausgeblendet, Maus = Umsehen) |
 | HUD | `scripts/ui/hud.gd` (`Hud`): Zeit, Bestzeit, Strafzeit, Fortschritt, Tacho/Gang/Untergrund, Meldungen, **Bedienungshilfe** (Seitenleiste rechts, Tasten live, `H`/`F1`), Pausenmenü |
 | Eingabe | `scripts/core/input_setup.gd` – Aktionen zur Laufzeit (gas, bremse, links, rechts, handbremse, kamera, zuruecksetzen, hilfe, neustart; `pause` = Esc fest), je zwei Tasten-Plätze, Anzeige-Namen |
-| Einstellungen | `scripts/core/settings.gd` (`Settings`, statisch): `user://settings.cfg` – Tastenbelegung, Seitenleiste, Fahrzeug-/Lackierungswahl `[auswahl]`, Geist `[geist]`, Pace Notes; Tausch bei Konflikten (ADR 0007–0010) |
+| Einstellungen | `scripts/core/settings.gd` (`Settings`, statisch): `user://settings.cfg` – Tastenbelegung, Seitenleiste, Fahrzeug-/Lackierungswahl `[auswahl]`, Geist `[geist]`, Pace Notes, Lautstärken `[audio]`; Tausch bei Konflikten; Menü zweispaltig (ADR 0007–0011) |
 | Look | `scripts/core/toon.gd` – Toon-Diffuse + Inverted-Hull-Kontur; Blender-Materialnamen als Schnittstelle (ADR 0006) |
 
 **Tests** (im Hauptordner, Godot-Konsole):
-- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (171 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappen-Aufbau)
+- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (216 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappen-Aufbau, Partikel + Ton)
 - `… res://tests/autopilot.tscn -- auto=kompakt|turbo [geist=user://x.geist]` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit), optional als Geist gespeichert.
 
 ## 4. Projektstruktur
@@ -124,7 +126,8 @@ Rally/
    **Bestzeit-Geist** ✔ (Aufzeichnung, Speicherung je Etappe/Auto, Wiedergabe, Schalter) (2026-12-14)
    **Pace Notes im HUD** ✔ (automatisch aus der Mittellinie, Symbole + Text, Schalter) (2026-12-14)
    **Streckengenerator verfeinert** ✔ (Kuppen wie geplant, Aufbau-Test) (2026-12-14)
-   *Als Nächstes:* Staubpartikel + synthetischer Motorsound; weitere Etappen
+   **Staub + synthetischer Ton** ✔ (Untergrund-Partikel, Motor, Reifen, Effekte, Lautstärken) (2026-12-14)
+   *Als Nächstes:* weitere Etappen
 7. Weitere Umgebungen/Etappen (Wüste, Schnee, Tal), Untergründe, drittes/viertes Auto
 8. Polishing, Windows-Export
 9. *(Priorität 2)* Handy-Co-Driver im lokalen Netzwerk
