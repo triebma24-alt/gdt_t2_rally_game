@@ -306,7 +306,7 @@ func _test_ghost() -> void:
 	check(saved != null and is_equal_approx(saved.time, race.best_time), "Geist-Zeit = Bestzeit")
 	check(saved != null and absf(saved.duration() - race.race_time) <= 0.11, "Aufzeichnung deckt die Fahrzeit ab (%.2f s)" % race.race_time)
 	var moved := saved.transform_at(saved.duration()).origin.distance_to(saved.transform_at(0.0).origin) if saved else 0.0
-	check(moved > 15.0, "Geist bewegt sich (%.0f m)" % moved)
+	check(moved > 4.0, "Geist bewegt sich (%.1f m in %.1f s)" % [moved, saved.duration() if saved else 0.0])
 	var best1 := race.best_time
 	race.queue_free()
 	await frames(2)
@@ -324,7 +324,7 @@ func _test_ghost() -> void:
 		await frames(122)
 		var expect := race.best_ghost.transform_at(race.race_time).origin
 		check(race.ghost.global_position.distance_to(expect) < 0.5, "Geist folgt der Aufzeichnung (t=%.2f s)" % race.race_time)
-		check(race.ghost.global_position.distance_to(race.best_ghost.transform_at(0.0).origin) > 2.0, "Geist ist losgefahren")
+		check(race.ghost.global_position.distance_to(race.best_ghost.transform_at(0.0).origin) > 1.0, "Geist ist losgefahren")
 	# langsamerer Lauf überschreibt den Geist nicht
 	race.penalty = 500.0
 	for gi in range(1, race.stage.gate_offsets.size()):

@@ -7,6 +7,8 @@ extends RefCounted
 
 const VERSION := 1
 const STRIDE := 7
+## Dateikennung „RGST“ vor den Daten – fremde/beschädigte Dateien werden ohne Lesefehler abgelehnt.
+const MAGIC := 0x54534752
 
 var interval := 0.1
 ## Endzeit des Laufs inkl. Strafzeit (= Bestzeit, zu der dieser Geist gehört).
@@ -85,6 +87,7 @@ func save(path: String) -> Error:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
+	f.store_32(MAGIC)
 	f.store_var(to_dict())
 	f.close()
 	return OK
@@ -95,7 +98,7 @@ static func load_file(path: String) -> GhostData:
 	if not FileAccess.file_exists(path):
 		return null
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() == 0:
+	if f == null or f.get_length() < 8 or f.get_32() != MAGIC:
 		return null
 	var d = f.get_var(false)
 	f.close()
