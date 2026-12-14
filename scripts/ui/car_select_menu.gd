@@ -86,7 +86,7 @@ func _ready() -> void:
 	col.add_child(_facts)
 	_desc = UiStyle.label("", 21, UiStyle.TEXT_DIM)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.custom_minimum_size = Vector2(640, 96)
+	_desc.custom_minimum_size = Vector2(640, 110)
 	col.add_child(_desc)
 
 	var grid := GridContainer.new()
@@ -169,9 +169,9 @@ func _build_preview() -> SubViewport:
 	sun.rotation = Vector3(-0.9, 0.7, 0)
 	vp.add_child(sun)
 	var cam := Camera3D.new()
-	cam.fov = 38.0
+	cam.fov = 34.0
 	vp.add_child(cam)
-	cam.look_at_from_position(Vector3(5.6, 2.4, 5.6), Vector3(0, 0.55, 0))
+	cam.look_at_from_position(Vector3(4.6, 2.0, 4.6), Vector3(0, 0.6, 0))
 	_pivot = Node3D.new()
 	vp.add_child(_pivot)
 	var ground := MeshInstance3D.new()
@@ -181,7 +181,7 @@ func _build_preview() -> SubViewport:
 	disc.height = 0.06
 	disc.radial_segments = 48
 	ground.mesh = disc
-	ground.material_override = Toon.material(Color(0.42, 0.34, 0.24))
+	ground.material_override = Toon.material(Color(0.32, 0.27, 0.21))
 	ground.position.y = -0.03
 	_pivot.add_child(ground)
 	return vp
@@ -251,28 +251,35 @@ func _build_swatches(s: CarStats) -> void:
 		c.queue_free()
 	for i in s.liveries.size():
 		var liv: CarLivery = s.liveries[i]
+		var chosen := i == livery_index
+		# Rahmen = Auswahl-Markierung, Inhalt = Lack (oben) + Akzent (Streifen unten)
+		var frame := PanelContainer.new()
+		var fsb := StyleBoxFlat.new()
+		fsb.bg_color = Color(0, 0, 0, 0)
+		fsb.border_color = UiStyle.ACCENT if chosen else Color(1, 1, 1, 0.15)
+		fsb.set_border_width_all(5 if chosen else 2)
+		fsb.set_corner_radius_all(12)
+		fsb.set_content_margin_all(5)
+		frame.add_theme_stylebox_override("panel", fsb)
 		var b := Button.new()
 		b.name = "Lackierung_%d" % i
-		b.custom_minimum_size = Vector2(96, 64)
+		b.custom_minimum_size = Vector2(100, 64)
 		b.tooltip_text = liv.display_name
-		var chosen := i == livery_index
 		for st in ["normal", "hover", "pressed", "focus"]:
-			var active: bool = st == "hover" or st == "focus"
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = liv.paint
-			sb.set_corner_radius_all(8)
-			sb.set_border_width_all(5 if chosen else 3)
-			sb.border_width_bottom = 18  # unterer Rand zeigt die Akzentfarbe
+			sb.set_corner_radius_all(7)
 			sb.border_color = liv.accent
-			if chosen:
-				sb.border_color = Color.WHITE
-			elif active:
-				sb.border_color = UiStyle.ACCENT
+			sb.border_width_bottom = 18
+			if st == "hover" or st == "focus":
+				sb.border_color = liv.accent.lightened(0.25)
+				sb.bg_color = liv.paint.lightened(0.12)
 			b.add_theme_stylebox_override(st, sb)
 		b.pressed.connect(select_livery.bind(i))
-		_swatches.add_child(b)
+		frame.add_child(b)
+		_swatches.add_child(frame)
 	var liv_name: String = s.liveries[livery_index].display_name if not s.liveries.is_empty() else "Standard"
-	_livery_name.text = "%s  (%d/%d)" % [liv_name, livery_index + 1, maxi(s.liveries.size(), 1)]
+	_livery_name.text = "Gewählt: %s  (%d/%d)" % [liv_name, livery_index + 1, maxi(s.liveries.size(), 1)]
 
 
 func _update_model(s: CarStats) -> void:
