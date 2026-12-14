@@ -48,6 +48,8 @@ func _style_tree(n: Node) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for si in mi.get_surface_override_material_count():
+			mi.set_surface_override_material(si, null)  # Toon-Material + Kontur entfernen
 		mi.material_override = _material
 	for c in n.get_children():
 		_style_tree(c)
