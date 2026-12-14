@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="CarStats" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/car_stats.gd" id="1_stats"]
+[ext_resource type="Script" path="res://scripts/vehicle/car_livery.gd" id="2_livery"]
+
+[sub_resource type="Resource" id="Livery_1"]
+script = ExtResource("2_livery")
+display_name = "Nachtblau"
+paint = Color(0.08, 0.14, 0.42, 1)
+accent = Color(0.98, 0.78, 0.1, 1)
+
+[sub_resource type="Resource" id="Livery_2"]
+script = ExtResource("2_livery")
+display_name = "Weiß-Rot"
+paint = Color(0.95, 0.95, 0.93, 1)
+accent = Color(0.85, 0.1, 0.1, 1)
+
+[resource]
+script = ExtResource("1_stats")
+display_name = "Allrad Turbo"
+model_path = "res://assets/models/autos/turbo.glb"
+liveries = Array[ExtResource("2_livery")]([SubResource("Livery_1"), SubResource("Livery_2")])
+mass = 1250.0
+body_size = Vector3(1.76, 0.6, 4.2)
+wheel_radius = 0.34
+wheel_front_z = -1.32
+wheel_rear_z = 1.32
+wheel_half_track = 0.78
+spring_strength = 24000.0
+spring_damping = 2600.0
+drive = 2
+engine_force = 7000.0
+top_speed_kmh = 180.0
+max_steer_deg = 30.0
+grip_front = 1.08
+grip_rear = 1.05
+lateral_stiffness = 9.0
+handbrake_rear_grip = 0.3

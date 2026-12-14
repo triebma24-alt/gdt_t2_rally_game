@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CarStats" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/car_stats.gd" id="1_stats"]
+[ext_resource type="Script" path="res://scripts/vehicle/car_livery.gd" id="2_livery"]
+
+[sub_resource type="Resource" id="Livery_1"]
+script = ExtResource("2_livery")
+display_name = "Feuerrot"
+paint = Color(0.82, 0.13, 0.08, 1)
+accent = Color(0.96, 0.95, 0.9, 1)
+
+[sub_resource type="Resource" id="Livery_2"]
+script = ExtResource("2_livery")
+display_name = "Gletscherblau"
+paint = Color(0.12, 0.42, 0.78, 1)
+accent = Color(0.98, 0.8, 0.12, 1)
+
+[sub_resource type="Resource" id="Livery_3"]
+script = ExtResource("2_livery")
+display_name = "Waldgrün"
+paint = Color(0.16, 0.45, 0.24, 1)
+accent = Color(0.95, 0.55, 0.12, 1)
+
+[resource]
+script = ExtResource("1_stats")
+display_name = "Kompakt 1.6"
+model_path = "res://assets/models/autos/kompakt.glb"
+liveries = Array[ExtResource("2_livery")]([SubResource("Livery_1"), SubResource("Livery_2"), SubResource("Livery_3")])
+mass = 1000.0
+body_size = Vector3(1.68, 0.6, 3.75)
+wheel_radius = 0.33
+wheel_front_z = -1.22
+wheel_rear_z = 1.22
+wheel_half_track = 0.74
+drive = 0
+engine_force = 4800.0
+top_speed_kmh = 160.0
+max_steer_deg = 34.0
+grip_front = 1.12
+grip_rear = 1.0
+lateral_stiffness = 10.0

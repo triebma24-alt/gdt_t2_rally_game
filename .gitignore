@@ -23,3 +23,7 @@ Thumbs.db
 
 # LibreOffice-Sperrdateien
 .~lock.*#
+
+# Claude-Code-Arbeitsdateien (Worktrees, lokale Einstellungen)
+/.claude/worktrees/
+/.claude/settings.local.json
