@@ -373,6 +373,7 @@ func _build_fences() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Zaeune"
 	body.set_meta("surface", terrain_surface)
+	body.set_meta("hindernis", "zaun")
 	add_child(body)
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(4.0, 1.3, 0.25)
@@ -421,6 +422,7 @@ func _scatter_trees() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Baumstaemme"
 	body.set_meta("surface", terrain_surface)
+	body.set_meta("hindernis", "baum")
 	add_child(body)
 	var trunk := CylinderShape3D.new()
 	trunk.radius = 0.4
@@ -473,6 +475,7 @@ func _scatter_rocks() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Felsen"
 	body.set_meta("surface", terrain_surface)
+	body.set_meta("hindernis", "fels")
 	add_child(body)
 	for n in rock_count:
 		var i := _rng.randi_range(0, _samples.size() - 1)

@@ -10,6 +10,11 @@ const DEFAULT_PATH := "user://settings.cfg"
 static var path := DEFAULT_PATH
 ## Bedienungshilfe (Seitenleiste) im Rennen anzeigen.
 static var show_help := true
+## Lautstärken 0..1 (ADR 0011): gesamt, Motor, Effekte (Reifen, Anprall, Signale).
+const DEFAULT_VOLUME := 0.8
+static var volume_master := DEFAULT_VOLUME
+static var volume_engine := DEFAULT_VOLUME
+static var volume_effects := DEFAULT_VOLUME
 ## Zuletzt gewähltes Fahrzeug (CarStats.id) und Lackierung (Index in CarStats.liveries).
 static var selected_car := ""
 ## Bestzeit-Geist im Rennen anzeigen (ADR 0009).
@@ -33,13 +38,19 @@ static func load_settings() -> void:
 	show_help = true
 	ghost_enabled = true
 	show_pace_notes = true
+	_reset_volumes()
 	selected_car = ""
 	selected_livery = 0
 	InputSetup.apply_defaults()
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
 		_validate_selection()
+		AudioSetup.apply()
 		return
+	volume_master = _volume(cfg.get_value("audio", "gesamt", DEFAULT_VOLUME))
+	volume_engine = _volume(cfg.get_value("audio", "motor", DEFAULT_VOLUME))
+	volume_effects = _volume(cfg.get_value("audio", "effekte", DEFAULT_VOLUME))
+	AudioSetup.apply()
 	show_help = bool(cfg.get_value("hud", "seitenleiste", true))
 	ghost_enabled = bool(cfg.get_value("geist", "anzeigen", true))
 	show_pace_notes = bool(cfg.get_value("hud", "pacenotes", true))
@@ -54,8 +65,46 @@ static func load_settings() -> void:
 	_resolve_duplicates()
 
 
+static func _volume(v: Variant) -> float:
+	return clampf(float(v), 0.0, 1.0) if (v is float or v is int) else DEFAULT_VOLUME
+
+
+static func _reset_volumes() -> void:
+	volume_master = DEFAULT_VOLUME
+	volume_engine = DEFAULT_VOLUME
+	volume_effects = DEFAULT_VOLUME
+
+
+## Lautstärke setzen („gesamt“, „motor“, „effekte“), sofort anwenden und speichern.
+static func set_volume(kind: String, v: float) -> void:
+	v = clampf(v, 0.0, 1.0)
+	match kind:
+		"gesamt":
+			volume_master = v
+		"motor":
+			volume_engine = v
+		"effekte":
+			volume_effects = v
+	AudioSetup.apply()
+	save_settings()
+
+
+static func get_volume(kind: String) -> float:
+	match kind:
+		"gesamt":
+			return volume_master
+		"motor":
+			return volume_engine
+		"effekte":
+			return volume_effects
+	return 0.0
+
+
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "gesamt", volume_master)
+	cfg.set_value("audio", "motor", volume_engine)
+	cfg.set_value("audio", "effekte", volume_effects)
 	cfg.set_value("hud", "seitenleiste", show_help)
 	cfg.set_value("hud", "pacenotes", show_pace_notes)
 	cfg.set_value("geist", "anzeigen", ghost_enabled)
@@ -97,6 +146,8 @@ static func _validate_selection() -> void:
 ## Die Fahrzeugauswahl bleibt erhalten (gehört nicht zur Steuerung).
 static func reset_defaults() -> void:
 	InputSetup.apply_defaults()
+	_reset_volumes()
+	AudioSetup.apply()
 	show_help = true
 	ghost_enabled = true
 	show_pace_notes = true

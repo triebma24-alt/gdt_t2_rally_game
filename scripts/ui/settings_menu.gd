@@ -1,7 +1,8 @@
 class_name SettingsMenu
 extends Control
 ## Einstellungsmenü (Hauptmenü + Pausenmenü): Tasten per Tastendruck neu belegen (zwei Plätze je
-## Aktion, Tausch bei Konflikten), Bedienungshilfe ein/aus, Standard wiederherstellen.
+## Aktion, Tausch bei Konflikten), Anzeige-Schalter, Lautstärken (ADR 0011), Standard wiederherstellen.
+## Zweispaltig: links Steuerung, rechts Anzeige + Ton.
 ## Jede Änderung wird sofort in `user://settings.cfg` gespeichert.
 
 signal closed
@@ -13,6 +14,9 @@ var _message: Label
 var _help_toggle: CheckButton
 var _ghost_toggle: CheckButton
 var _pace_toggle: CheckButton
+var _volume_sliders := {}   # "gesamt"/"motor"/"effekte" -> HSlider
+var _volume_labels := {}
+const VOLUMES := [["gesamt", "Gesamt"], ["motor", "Motor"], ["effekte", "Effekte (Reifen, Anprall, Signale)"]]
 var _back: Button
 
 
@@ -36,13 +40,27 @@ func _ready() -> void:
 	panel.anchor_bottom = 0.5
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(960, 0)
+	panel.custom_minimum_size = Vector2(1640, 0)
 
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	panel.add_child(outer)
+	outer.add_child(UiStyle.label("Einstellungen", 44))
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 44)
+	outer.add_child(columns)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
-	panel.add_child(col)
+	columns.add_child(col)
+	var sep := ColorRect.new()
+	sep.color = Color(1, 1, 1, 0.12)
+	sep.custom_minimum_size = Vector2(2, 0)
+	columns.add_child(sep)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(right)
 
-	col.add_child(UiStyle.label("Einstellungen", 44))
 	col.add_child(UiStyle.label("Steuerung", 28, UiStyle.ACCENT))
 
 	var grid := GridContainer.new()
@@ -56,12 +74,12 @@ func _ready() -> void:
 	for entry in InputSetup.REBINDABLE:
 		var action: String = entry[0]
 		var name_label := UiStyle.label(entry[1], 24)
-		name_label.custom_minimum_size = Vector2(380, 0)
+		name_label.custom_minimum_size = Vector2(330, 0)
 		grid.add_child(name_label)
 		for slot in InputSetup.SLOTS:
 			var b := Button.new()
 			b.name = "Taste_%s_%d" % [action, slot]
-			b.custom_minimum_size = Vector2(240, 38)
+			b.custom_minimum_size = Vector2(220, 38)
 			b.add_theme_font_size_override("font_size", 22)
 			b.pressed.connect(_start_listen.bind(action, slot))
 			b.gui_input.connect(_on_button_gui_input.bind(action, slot))
@@ -72,6 +90,7 @@ func _ready() -> void:
 	grid.add_child(Control.new())
 
 	col.add_child(UiStyle.label("Klick auf eine Taste und dann die neue Taste drücken · Rechtsklick leert den Platz · Esc bricht ab", 18, UiStyle.TEXT_DIM))
+	col = right
 
 	col.add_child(UiStyle.label("Anzeige", 28, UiStyle.ACCENT))
 	_help_toggle = UiStyle.switch("HilfeSchalter", "Bedienungshilfe (Seitenleiste) im Rennen")
@@ -86,6 +105,37 @@ func _ready() -> void:
 	_ghost_toggle.toggled.connect(_on_ghost_toggled)
 	col.add_child(_ghost_toggle)
 
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 14)
+	col.add_child(gap)
+	col.add_child(UiStyle.label("Ton", 28, UiStyle.ACCENT))
+	var vgrid := GridContainer.new()
+	vgrid.columns = 3
+	vgrid.add_theme_constant_override("h_separation", 14)
+	vgrid.add_theme_constant_override("v_separation", 12)
+	col.add_child(vgrid)
+	for v in VOLUMES:
+		var l := UiStyle.label(v[1], 22)
+		l.custom_minimum_size = Vector2(250, 0)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vgrid.add_child(l)
+		var sl := HSlider.new()
+		sl.name = "Lautstaerke_" + v[0]
+		sl.min_value = 0
+		sl.max_value = 100
+		sl.step = 5
+		sl.custom_minimum_size = Vector2(300, 36)
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.value_changed.connect(_on_volume_changed.bind(v[0]))
+		vgrid.add_child(sl)
+		var pct := UiStyle.label("", 22, UiStyle.TEXT_DIM)
+		pct.custom_minimum_size = Vector2(70, 0)
+		vgrid.add_child(pct)
+		_volume_sliders[v[0]] = sl
+		_volume_labels[v[0]] = pct
+	col.add_child(UiStyle.label("Motor- und Effektklänge entstehen per Code (keine Audiodateien).", 18, UiStyle.TEXT_DIM))
+
+	col = outer
 	_message = UiStyle.label("", 22, UiStyle.OK_COLOR)
 	_message.custom_minimum_size = Vector2(0, 34)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -135,6 +185,9 @@ func _refresh() -> void:
 	UiStyle.set_switch(_help_toggle, Settings.show_help)
 	UiStyle.set_switch(_ghost_toggle, Settings.ghost_enabled)
 	UiStyle.set_switch(_pace_toggle, Settings.show_pace_notes)
+	for k in _volume_sliders:
+		(_volume_sliders[k] as HSlider).set_value_no_signal(roundf(Settings.get_volume(k) * 100.0))
+		_volume_labels[k].text = "%d %%" % roundi(Settings.get_volume(k) * 100.0)
 
 
 func _start_listen(action: String, slot: int) -> void:
@@ -203,6 +256,11 @@ func _on_help_toggled(on: bool) -> void:
 	Settings.show_help = on
 	Settings.save_settings()
 	_show("Bedienungshilfe " + ("eingeblendet." if on else "ausgeblendet."), UiStyle.OK_COLOR)
+
+
+func _on_volume_changed(value: float, kind: String) -> void:
+	Settings.set_volume(kind, value / 100.0)
+	_volume_labels[kind].text = "%d %%" % roundi(value)
 
 
 func _on_ghost_toggled(on: bool) -> void:

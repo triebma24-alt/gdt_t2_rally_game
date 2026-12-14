@@ -38,6 +38,8 @@ var _last_count := -1
 var recording := GhostData.new()
 var best_ghost: GhostData
 var ghost: GhostCar
+var effects: CarEffects
+var audio: CarAudio
 ## Pace Notes der Etappe (aus der Mittellinie berechnet).
 var pace_notes: Array[PaceNotes.Note] = []
 
@@ -64,6 +66,15 @@ func _ready() -> void:
 	car.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(car)
 	car.place_at(_start_transform())
+
+	effects = CarEffects.new()
+	effects.setup(car)
+	effects.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(effects)
+	audio = CarAudio.new()
+	audio.setup(car)
+	audio.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(audio)
 
 	camera = CameraRig.new()
 	camera.name = "Kamera"
@@ -118,11 +129,13 @@ func _physics_process(delta: float) -> void:
 			if n != _last_count and n > 0:
 				_last_count = n
 				hud.show_message(str(n), stage.stage_title, 0.0)
+				audio.play("countdown", 0.8)
 			if _countdown <= 0.0:
 				state = State.RUNNING
 				car.controls_enabled = true
 				recording.record(0.0, car.global_transform)
 				hud.show_message("LOS!", "", 1.0)
+				audio.play("los", 0.9)
 		State.RUNNING:
 			race_time += delta
 			recording.record(race_time, car.global_transform)
@@ -168,6 +181,7 @@ func reset_car() -> void:
 	camera.snap()
 	penalty += reset_penalty
 	hud.set_penalty(penalty)
+	audio.play("reset", 0.7)
 	hud.show_message("+%d s" % roundi(reset_penalty), "Zurückgesetzt", 1.0)
 
 
@@ -205,7 +219,9 @@ func _finish(t: float) -> void:
 	splits.append(t)
 	var sub := "%s: Neustart · %s: Menü" % [InputSetup.keys_text("neustart"), InputSetup.keys_text("pause")]
 	var title := "ZIEL  " + Hud.format_time(t)
-	if best_time <= 0.0 or t < best_time:
+	var new_best := best_time <= 0.0 or t < best_time
+	audio.play("bestzeit" if new_best else "ziel", 0.9)
+	if new_best:
 		if best_time > 0.0:
 			title += "\nNeue Bestzeit! (" + Hud.format_delta(t - best_time) + ")"
 		else:

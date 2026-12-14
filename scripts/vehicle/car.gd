@@ -6,6 +6,13 @@ extends RigidBody3D
 ## werden durch Reibwert(Untergrund) x Radlast begrenzt (Reibkreis) -> Rutschen/Driften.
 
 signal surface_changed(surface: String)
+## Aufsetzen nach einem Sprung; Stärke 0..1 aus der Sinkgeschwindigkeit (ADR 0011).
+signal landed(strength: float)
+## Anprall an ein Hindernis (Metadatum `hindernis`: zaun, baum, fels); Stärke 0..1 aus dem Geschwindigkeitsverlust.
+signal impact(strength: float, kind: String)
+
+## Mindestflugzeit (s), ab der ein Aufsetzen als Landung zählt.
+const LANDING_MIN_AIR := 0.18
 
 @export var stats: CarStats
 @export var livery_index := 0
@@ -35,6 +42,10 @@ var cabin_node: Node3D
 var _wheels: Array[Dictionary] = []
 var _steer := 0.0
 var _model: Node3D
+## Flugzeit seit dem letzten Bodenkontakt (s).
+var air_time := 0.0
+var _prev_velocity := Vector3.ZERO
+var _impact_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -43,6 +54,8 @@ func _ready() -> void:
 	_setup_body()
 	_setup_model()
 	_setup_wheels()
+	contact_monitor = true
+	max_contacts_reported = 4
 
 
 func _setup_body() -> void:
@@ -110,6 +123,8 @@ func _setup_wheels() -> void:
 			"spin": 0.0,
 			"surface": "",
 			"slip": 0.0,
+			"skid": 0.0,
+			"contact": Vector3.ZERO,
 		})
 
 
@@ -175,6 +190,7 @@ func _physics_process(delta: float) -> void:
 			w.prev_comp = 0.0
 			w.dist = ray_len
 			w.slip = 0.0
+			w.skid = 0.0
 			continue
 		w.grounded = true
 		grounded_wheels += 1
@@ -188,6 +204,7 @@ func _physics_process(delta: float) -> void:
 
 		var normal: Vector3 = hit.normal
 		var contact: Vector3 = hit.position
+		w.contact = contact
 		var wfwd := fwd
 		if w.front:
 			wfwd = fwd.rotated(up, -steer_angle)
@@ -223,7 +240,10 @@ func _physics_process(delta: float) -> void:
 		if demand > max_f and demand > 0.0:
 			w.slip = clampf((demand - max_f) / maxf(max_f, 1.0), 0.0, 1.0)
 			f *= max_f / demand
-		slip_sum += maxf(w.slip, clampf(absf(v_lat) / 6.0, 0.0, 1.0))
+		w.skid = maxf(w.slip, clampf(absf(v_lat) / 6.0, 0.0, 1.0))
+		if hb_rear and absf(v_long) > 2.0:
+			w.skid = maxf(w.skid, 0.6)  # blockierte Hinterräder schleifen
+		slip_sum += w.skid
 
 		# Kraftangriff etwas über dem Aufstandspunkt -> weniger Überschlagneigung
 		var apply_at := contact + up * (com_world - contact).dot(up) * 0.65
@@ -242,6 +262,35 @@ func _physics_process(delta: float) -> void:
 		apply_torque(align * mass * 6.0 - angular_velocity * mass * 0.8)
 
 	_update_wheel_visuals(steer_angle, delta)
+	_detect_events(delta)
+
+
+## Landungen nach Sprüngen und Anpralle an Hindernisse erkennen (für Staub und Geräusche).
+func _detect_events(delta: float) -> void:
+	if grounded_wheels == 0:
+		air_time += delta
+	else:
+		if air_time >= LANDING_MIN_AIR:
+			landed.emit(clampf(-_prev_velocity.y / 8.0, 0.1, 1.0))
+		air_time = 0.0
+	_impact_cooldown = maxf(_impact_cooldown - delta, 0.0)
+	var dv := (_prev_velocity - linear_velocity).length()
+	if _impact_cooldown <= 0.0 and dv > 1.5:
+		for body in get_colliding_bodies():
+			if body.has_meta("hindernis"):
+				impact.emit(clampf(dv / 12.0, 0.05, 1.0), str(body.get_meta("hindernis")))
+				_impact_cooldown = 0.35
+				break
+	_prev_velocity = linear_velocity
+
+
+## Zustand je Rad für Effekte: Aufstandspunkt, Untergrund, Rutschen 0..1, Bodenkontakt.
+func wheel_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for w in _wheels:
+		out.append({"name": w.name, "contact": w.contact, "surface": w.surface, "skid": w.skid,
+			"grounded": w.grounded, "front": w.front, "driven": w.driven, "slip": w.slip})
+	return out
 
 
 func _read_input() -> void:
@@ -285,6 +334,9 @@ func place_at(xform: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_steer = 0.0
+	_prev_velocity = Vector3.ZERO
+	air_time = 0.0
+	_impact_cooldown = 0.5
 	for w in _wheels:
 		w.prev_comp = 0.0
 	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, xform)
