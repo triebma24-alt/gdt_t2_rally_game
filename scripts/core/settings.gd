@@ -14,6 +14,8 @@ static var show_help := true
 static var selected_car := ""
 ## Bestzeit-Geist im Rennen anzeigen (ADR 0009).
 static var ghost_enabled := true
+## Pace Notes im HUD anzeigen (ADR 0010).
+static var show_pace_notes := true
 static var selected_livery := 0
 
 static var _loaded := false
@@ -30,6 +32,7 @@ static func load_settings() -> void:
 	_loaded = true
 	show_help = true
 	ghost_enabled = true
+	show_pace_notes = true
 	selected_car = ""
 	selected_livery = 0
 	InputSetup.apply_defaults()
@@ -39,6 +42,7 @@ static func load_settings() -> void:
 		return
 	show_help = bool(cfg.get_value("hud", "seitenleiste", true))
 	ghost_enabled = bool(cfg.get_value("geist", "anzeigen", true))
+	show_pace_notes = bool(cfg.get_value("hud", "pacenotes", true))
 	selected_car = str(cfg.get_value("auswahl", "auto", ""))
 	var liv = cfg.get_value("auswahl", "lackierung", 0)
 	selected_livery = liv if liv is int else 0
@@ -53,6 +57,7 @@ static func load_settings() -> void:
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("hud", "seitenleiste", show_help)
+	cfg.set_value("hud", "pacenotes", show_pace_notes)
 	cfg.set_value("geist", "anzeigen", ghost_enabled)
 	cfg.set_value("auswahl", "auto", selected_car)
 	cfg.set_value("auswahl", "lackierung", selected_livery)
@@ -94,6 +99,7 @@ static func reset_defaults() -> void:
 	InputSetup.apply_defaults()
 	show_help = true
 	ghost_enabled = true
+	show_pace_notes = true
 	save_settings()
 
 

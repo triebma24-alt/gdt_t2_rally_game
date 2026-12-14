@@ -38,6 +38,8 @@ var _last_count := -1
 var recording := GhostData.new()
 var best_ghost: GhostData
 var ghost: GhostCar
+## Pace Notes der Etappe (aus der Mittellinie berechnet).
+var pace_notes: Array[PaceNotes.Note] = []
 
 
 func _ready() -> void:
@@ -53,6 +55,7 @@ func _ready() -> void:
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(stage)
 	stage.gate_entered.connect(_on_gate_entered)
+	pace_notes = PaceNotes.generate(stage.curve, stage.start_offset - 10.0, stage.finish_offset)
 
 	car = Car.new()
 	car.name = "Auto"
@@ -131,6 +134,7 @@ func _physics_process(delta: float) -> void:
 	hud.set_car_state(car)
 	var off := stage.closest_offset(car.global_position)
 	hud.set_progress((off - stage.start_offset) / (stage.finish_offset - stage.start_offset))
+	hud.set_pace_notes(PaceNotes.upcoming(pace_notes, off, 2) if state != State.FINISHED else [], off)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -18,6 +18,7 @@ func _ready() -> void:
 	await _test_ui()
 	await _test_car_selection()
 	await _test_ghost()
+	await _test_pace_notes()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	_cleanup_ghost_files()
@@ -372,6 +373,133 @@ func _test_ghost() -> void:
 	sw2.button_pressed = true
 	cs.queue_free()
 	await frames(1)
+	_cleanup_ghost_files()
+
+
+## Testkurve aus Abschnitten wie im Streckengenerator: ["G", m] / ["L"|"R", grad, radius];
+## `bumps` = [[distanz, höhe, breite], ...] (Gauß-Buckel, negative Höhe = Mulde).
+func _make_curve(segments: Array, bumps := []) -> Curve3D:
+	var c := Curve3D.new()
+	c.bake_interval = 0.5
+	var pos := Vector3.ZERO
+	var heading := 0.0  # 0 = -Z, positiv = nach rechts
+	var dist := 0.0
+	var pts: Array[Vector3] = [pos]
+	for seg in segments:
+		var n: int
+		var dh := 0.0
+		var ds := 2.0
+		if seg[0] == "G":
+			n = int(seg[1] / 2.0)
+		else:
+			var ang := deg_to_rad(seg[1])
+			n = maxi(1, int(ang * seg[2] / 2.0))
+			ds = ang * seg[2] / n
+			dh = ang / n * (1.0 if seg[0] == "R" else -1.0)
+		for i in n:
+			heading += dh * 0.5
+			pos += Vector3(sin(heading), 0, -cos(heading)) * ds
+			heading += dh * 0.5
+			dist += ds
+			var p := pos
+			for b in bumps:
+				p.y += b[1] * exp(-pow((dist - b[0]) / b[2], 2.0) * 2.0)
+			pts.append(p)
+	for p in pts:
+		c.add_point(p)
+	return c
+
+
+func _test_pace_notes() -> void:
+	print("Pace Notes")
+	var flat := PaceNotes.generate(_make_curve([["G", 400]]))
+	check(flat.is_empty(), "Gerade ohne Höhen -> keine Notes (%d)" % flat.size())
+	var gentle := PaceNotes.generate(_make_curve([["G", 100], ["R", 8, 300], ["G", 100]]))
+	check(gentle.is_empty(), "flacher Knick (8°, R300) wird nicht angesagt")
+
+	var notes := PaceNotes.generate(_make_curve([["G", 200], ["R", 90, 40], ["G", 200], ["L", 180, 12], ["G", 150], ["L", 50, 120], ["G", 100], ["R", 60, 70], ["G", 100]]))
+	var summary := ", ".join(notes.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)]))
+	print("    ", summary)
+	check(notes.size() == 4, "vier Kurven erkannt (%d)" % notes.size())
+	if notes.size() == 4:
+		var r := notes[0]
+		check(r.kind == PaceNotes.Kind.RIGHT and r.grade == 2, "R90/R40 -> Rechts 2 (%s, R≈%.0f m)" % [r.text(), r.radius])
+		check(absf(r.offset - 200.0) < 20.0, "Kurveneingang an der richtigen Stelle (%.0f m)" % r.offset)
+		check(absf(r.angle - 90.0) < 15.0, "Winkel ≈ 90° (%.0f°)" % r.angle)
+		check(notes[1].kind == PaceNotes.Kind.LEFT and notes[1].grade == 0 and notes[1].text() == "Haarnadel links", "180°/R12 -> Haarnadel links (%s)" % notes[1].text())
+		check(notes[1].is_warning() and not notes[3].is_warning(), "enge Kurven als Warnung markiert")
+		check(notes[2].kind == PaceNotes.Kind.LEFT and notes[2].grade == 5, "L50/R120 -> Links 5 (%s)" % notes[2].text())
+		check(notes[3].kind == PaceNotes.Kind.RIGHT and notes[3].grade == 4, "R60/R70 -> Rechts 4 (%s)" % notes[3].text())
+	var lng := PaceNotes.generate(_make_curve([["G", 100], ["L", 90, 80], ["G", 100]]))
+	check(lng.size() == 1 and lng[0].long and lng[0].text() == "Links 4 lang", "lange Kurve (R80, 125 m) -> Links 4 lang (%s)" % (lng[0].text() if lng.size() else "-"))
+	check(PaceNotes.grade_for_radius(10.0) == 0 and PaceNotes.grade_for_radius(500.0) == 6, "Stufen-Grenzen")
+
+	var hills := PaceNotes.generate(_make_curve([["G", 500]], [[150, 2.5, 14.0], [340, -2.5, 14.0]]))
+	print("    ", ", ".join(hills.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)])))
+	check(hills.size() == 2, "Kuppe + Senke erkannt, keine Flanken-Notes (%d)" % hills.size())
+	if hills.size() == 2:
+		check(hills[0].kind == PaceNotes.Kind.CREST and absf(hills[0].offset - 150.0) < 8.0, "Kuppe am Scheitel (%.0f m)" % hills[0].offset)
+		check(hills[1].kind == PaceNotes.Kind.DIP and absf(hills[1].offset - 340.0) < 8.0, "Senke am Tiefpunkt (%.0f m)" % hills[1].offset)
+	var small := PaceNotes.generate(_make_curve([["G", 400]], [[200, 0.4, 30.0]]))
+	check(small.is_empty(), "sanfte Welle wird nicht angesagt")
+
+	# Auswahl der nächsten Notes
+	var up := PaceNotes.upcoming(notes, 0.0, 2)
+	check(up.size() == 2 and up[0] == notes[0] and up[1] == notes[1], "upcoming: die nächsten zwei")
+	up = PaceNotes.upcoming(notes, notes[0].offset + notes[0].length * 0.3, 2)
+	check(up[0] == notes[0], "laufende Kurve bleibt bis zur Mitte stehen")
+	up = PaceNotes.upcoming(notes, notes[0].offset + notes[0].length + 1.0, 2)
+	check(up[0] == notes[1], "danach rückt die nächste nach")
+	check(PaceNotes.upcoming(notes, 99999.0, 2).is_empty(), "nach der letzten Note: keine")
+
+	# Echte Etappe: Notes passen zur Streckendefinition (wald_01, generate_stage.py)
+	var race := _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	var pn := race.pace_notes
+	print("    Etappe: ", ", ".join(pn.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)])))
+	var corners := pn.filter(func(n): return n.is_corner())
+	var crests := pn.filter(func(n): return n.kind == PaceNotes.Kind.CREST)
+	check(corners.size() >= 14 and corners.size() <= 18, "Etappe: Kurven angesagt (%d, definiert 17 inkl. flacher)" % corners.size())
+	check(crests.size() == 3, "Etappe: drei Kuppen (%d)" % crests.size())
+	var tight := corners.filter(func(n): return n.grade <= 2)
+	check(tight.size() >= 2, "Etappe: enge Kurven (R35/R40) als Stufe ≤ 2 (%d)" % tight.size())
+	var sorted := true
+	for i in range(1, pn.size()):
+		sorted = sorted and pn[i].offset >= pn[i - 1].offset
+	check(sorted, "Notes nach Streckenposition sortiert")
+
+	# HUD zeigt die nächste Note mit Entfernung und die danach
+	Settings.show_pace_notes = true
+	race.hud.set_pace_notes(PaceNotes.upcoming(pn, pn[0].offset - 123.0, 2), pn[0].offset - 123.0)
+	check(race.hud.pace_text() == pn[0].text(), "HUD zeigt nächste Note (%s)" % race.hud.pace_text())
+	check(race.hud.pace_distance_text() == "in 120 m", "HUD zeigt Entfernung (%s)" % race.hud.pace_distance_text())
+	check(race.hud.pace_next_text() == pn[1].text(), "HUD zeigt die Note danach (%s)" % race.hud.pace_next_text())
+	race.hud.set_pace_notes(PaceNotes.upcoming(pn, pn[0].offset - 2.0, 2), pn[0].offset - 2.0)
+	check(race.hud.pace_distance_text() == "jetzt", "kurz davor: jetzt")
+	race.hud.set_pace_notes(PaceNotes.upcoming(pn, pn[0].offset - 600.0, 2), pn[0].offset - 600.0)
+	check(race.hud.pace_text() == "", "weit entfernt: ausgeblendet")
+	# im laufenden Rennen aktualisiert
+	race._countdown = 0.0
+	await frames(3)
+	var expect := PaceNotes.upcoming(pn, race.stage.closest_offset(race.car.global_position), 1)
+	var shown_ok := expect.is_empty() or race.hud.pace_text() == expect[0].text() or expect[0].offset - race.stage.closest_offset(race.car.global_position) > Hud.PACE_RANGE
+	check(shown_ok, "Rennen aktualisiert die Anzeige (%s)" % race.hud.pace_text())
+	Settings.show_pace_notes = false
+	race.hud.set_pace_notes(PaceNotes.upcoming(pn, pn[0].offset - 50.0, 2), pn[0].offset - 50.0)
+	check(race.hud.pace_text() == "", "Schalter aus -> keine Pace Notes")
+	Settings.save_settings()
+	Settings.load_settings()
+	check(not Settings.show_pace_notes, "Pace-Notes-Schalter gespeichert")
+	Settings.reset_defaults()
+	check(Settings.show_pace_notes, "Standard: Pace Notes an")
+	var menu := SettingsMenu.new()
+	add_child(menu)
+	menu.open()
+	var sw := menu.find_child("PaceSchalter", true, false) as CheckButton
+	check(sw != null and sw.button_pressed and sw.text.ends_with("An"), "Einstellungsmenü: Pace-Notes-Schalter")
+	menu.queue_free()
+	race.queue_free()
+	await frames(2)
 	_cleanup_ghost_files()
 
 

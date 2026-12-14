@@ -12,6 +12,7 @@ var _listen_slot := -1
 var _message: Label
 var _help_toggle: CheckButton
 var _ghost_toggle: CheckButton
+var _pace_toggle: CheckButton
 var _back: Button
 
 
@@ -76,6 +77,11 @@ func _ready() -> void:
 	_help_toggle = UiStyle.switch("HilfeSchalter", "Bedienungshilfe (Seitenleiste) im Rennen")
 	_help_toggle.toggled.connect(_on_help_toggled)
 	col.add_child(_help_toggle)
+	_pace_toggle = UiStyle.switch("PaceSchalter", "Pace Notes (Kurven, Kuppen) im Rennen")
+	_pace_toggle.toggled.connect(func(on: bool):
+		Settings.show_pace_notes = on
+		Settings.save_settings())
+	col.add_child(_pace_toggle)
 	_ghost_toggle = UiStyle.switch("GeistSchalter", "Bestzeit-Geist im Rennen")
 	_ghost_toggle.toggled.connect(_on_ghost_toggled)
 	col.add_child(_ghost_toggle)
@@ -128,6 +134,7 @@ func _refresh() -> void:
 			b.text = InputSetup.key_name(keys[slot])
 	UiStyle.set_switch(_help_toggle, Settings.show_help)
 	UiStyle.set_switch(_ghost_toggle, Settings.ghost_enabled)
+	UiStyle.set_switch(_pace_toggle, Settings.show_pace_notes)
 
 
 func _start_listen(action: String, slot: int) -> void:

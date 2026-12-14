@@ -36,6 +36,14 @@ var _help_panel: PanelContainer
 var _help_keys := {}        # Zeilenindex -> Label
 var _help_hidden_hint: Label
 var _center_timer := 0.0
+var _pace_panel: Panel
+var _pace_icon: PaceIcon
+var _pace_text: Label
+var _pace_dist: Label
+var _pace_next_icon: PaceIcon
+var _pace_next_text: Label
+## Ab dieser Entfernung (m) wird die nächste Note angezeigt.
+const PACE_RANGE := 260.0
 
 
 func _ready() -> void:
@@ -69,6 +77,7 @@ func _ready() -> void:
 	add_child(_progress)
 	_anchor(_progress, Vector2(0.5, 0.0), Rect2(-300, 24, 600, 14))
 
+	_build_pace_panel()
 	_build_help_panel()
 	_build_pause_menu()
 	InputSetup.ensure()
@@ -183,6 +192,73 @@ static func format_delta(seconds: float) -> String:
 
 
 ## Control an einem Ankerpunkt (0..1) mit Rechteck relativ zu diesem Punkt platzieren.
+# ---------------------------------------------------------------- Pace Notes (ADR 0010)
+
+func _build_pace_panel() -> void:
+	_pace_panel = _panel(Vector2.ZERO, Vector2.ZERO)
+	_pace_panel.name = "PaceNotes"
+	_anchor(_pace_panel, Vector2(0.5, 0.0), Rect2(-300, 52, 600, 140))
+	_pace_icon = PaceIcon.new()
+	_pace_icon.position = Vector2(14, 10)
+	_pace_icon.size = Vector2(120, 120)
+	_pace_panel.add_child(_pace_icon)
+	_pace_text = _label(_pace_panel, "", 46, Vector2(146, 14))
+	_pace_dist = _label(_pace_panel, "", 28, Vector2(148, 80), Color(0.85, 0.85, 0.8))
+	var sep := ColorRect.new()
+	sep.color = Color(1, 1, 1, 0.15)
+	sep.position = Vector2(428, 18)
+	sep.size = Vector2(2, 104)
+	_pace_panel.add_child(sep)
+	_label(_pace_panel, "danach", 20, Vector2(446, 12), Color(0.7, 0.7, 0.68))
+	_pace_next_icon = PaceIcon.new()
+	_pace_next_icon.position = Vector2(470, 36)
+	_pace_next_icon.size = Vector2(64, 64)
+	_pace_next_icon.line_width = 6.0
+	_pace_panel.add_child(_pace_next_icon)
+	_pace_next_text = _label(_pace_panel, "", 22, Vector2(0, 100))
+	_pace_next_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pace_next_text.position = Vector2(432, 100)
+	_pace_next_text.size = Vector2(164, 30)
+	_pace_panel.visible = false
+
+
+## Zeigt die nächsten Notes; `notes` = PaceNotes.upcoming(...), `offset` = Streckenposition des Autos.
+func set_pace_notes(notes: Array, offset: float) -> void:
+	var show := Settings.show_pace_notes and not notes.is_empty()
+	if show:
+		var first: PaceNotes.Note = notes[0]
+		show = first.offset - offset <= PACE_RANGE
+	_pace_panel.visible = show
+	if not show:
+		return
+	var n: PaceNotes.Note = notes[0]
+	_pace_icon.show_note(n)
+	_pace_text.text = n.text()
+	_pace_text.label_settings.font_color = PaceIcon.WARN if n.is_warning() else Color.WHITE
+	var d := n.offset - offset
+	_pace_dist.text = "jetzt" if d <= 5.0 else "in %d m" % (roundi(d / 10.0) * 10)
+	var has_next := notes.size() > 1
+	_pace_next_icon.visible = has_next
+	_pace_next_text.visible = has_next
+	if has_next:
+		var m: PaceNotes.Note = notes[1]
+		_pace_next_icon.show_note(m)
+		_pace_next_text.text = m.text()
+
+
+## Für Tests: angezeigter Text der nächsten Note ("" wenn ausgeblendet).
+func pace_text() -> String:
+	return _pace_text.text if _pace_panel.visible else ""
+
+
+func pace_next_text() -> String:
+	return _pace_next_text.text if _pace_panel.visible and _pace_next_text.visible else ""
+
+
+func pace_distance_text() -> String:
+	return _pace_dist.text if _pace_panel.visible else ""
+
+
 func _anchor(c: Control, anchor: Vector2, r: Rect2) -> void:
 	c.anchor_left = anchor.x
 	c.anchor_right = anchor.x
