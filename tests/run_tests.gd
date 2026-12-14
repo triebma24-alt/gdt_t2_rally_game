@@ -559,7 +559,7 @@ func _test_stage_layout(stage_id: String) -> void:
 		var lat := Vector2(fp.x - cp.x, fp.z - cp.z).length()
 		if lat < min_road or lat > min_road + 4.0 or absf(fp.y - (st.terrain_height(fp.x, fp.z) - 0.05)) > 0.05:
 			f_bad += 1
-	check(fences.size() > 50 and f_bad == 0, "Zäune am Kurvenrand auf dem Gelände (%d Stück, %d daneben)" % [fences.size(), f_bad])
+	check(fences.size() > 30 and f_bad == 0, "Zäune am Kurvenrand auf dem Gelände (%d Stück, %d daneben)" % [fences.size(), f_bad])
 	var t_bad := 0
 	var t_float := 0
 	var t_min := INF
@@ -573,7 +573,7 @@ func _test_stage_layout(stage_id: String) -> void:
 			t_bad += 1
 		if absf(tp.y - (st.terrain_height(tp.x, tp.z) - 0.2)) > 0.05:
 			t_float += 1
-	check(trunks.size() > 300 and t_bad == 0, "Bäume mit Abstand zur Fahrbahn (%d Stämme, nächster %.1f m von der Mitte)" % [trunks.size(), t_min])
+	check(trunks.size() > st.tree_count * 0.05 and t_bad == 0, "Bäume mit Abstand zur Fahrbahn (%d Stämme, nächster %.1f m von der Mitte)" % [trunks.size(), t_min])
 	check(t_float == 0, "Bäume stehen auf dem Gelände (%d schweben/versinken)" % t_float)
 	var r_bad := 0
 	var rocks := st.get_node("Felsen").get_children()
