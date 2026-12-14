@@ -546,6 +546,9 @@ func _test_stage_layout() -> void:
 	var min_road := st.road_width * 0.5 + st.shoulder_width
 	var fences := (st.get_node("ZaunMulti") as MultiMeshInstance3D).multimesh
 	var f_bad := 0
+	if fences.instance_count > 0:
+		var fp0 := fences.get_instance_transform(0).origin
+		print("    DEBUG Zaun0 ", fp0, " Kurve ", st.curve.get_closest_point(fp0), " Gelände ", st.terrain_height(fp0.x, fp0.z), " Stage ", st.global_position, " min_road ", min_road)
 	for i in fences.instance_count:
 		var fp := fences.get_instance_transform(i).origin
 		var cp := st.curve.get_closest_point(fp)
