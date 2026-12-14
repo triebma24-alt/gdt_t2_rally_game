@@ -14,6 +14,7 @@ func _ready() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	_test_settings()
 	await _test_ui()
+	await _test_car_selection()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	print("TESTS: %s (%d Fehler)" % ["OK" if _failures == 0 else "FEHLGESCHLAGEN", _failures])
@@ -149,6 +150,80 @@ func _test_ui() -> void:
 	menu.queue_free()
 	hud.queue_free()
 	await frames(1)
+
+
+func _paint_of(model: Node) -> Color:
+	var body: MeshInstance3D = model.find_child("Karosserie", true, false)
+	return (body.get_active_material(0) as BaseMaterial3D).albedo_color
+
+
+func _test_car_selection() -> void:
+	print("Fahrzeug- und Lackierungsauswahl")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
+	Settings.load_settings()
+	check(Settings.selected_car == "kompakt" and Settings.selected_livery == 0, "ohne Datei: Kompakt, Lackierung 1")
+	var cars := CarCatalog.all()
+	check(cars.size() >= 2, "mindestens zwei Fahrzeuge im Katalog")
+	var ids := {}
+	for c in cars:
+		ids[c.id] = true
+		check(c.id != "" and c.description != "" and c.liveries.size() >= 2, "%s: Kennung, Beschreibung, ≥2 Lackierungen" % c.display_name)
+		check(c.rating_speed in range(1, 6) and c.rating_drift in range(1, 6), "%s: Bewertungen 1–5" % c.display_name)
+	check(ids.size() == cars.size(), "Fahrzeug-Kennungen eindeutig")
+
+	Settings.select_car("turbo", 1)
+	Settings.selected_car = ""
+	Settings.load_settings()
+	check(Settings.selected_car == "turbo" and Settings.selected_livery == 1, "Auswahl gespeichert und geladen (Turbo, Lackierung 2)")
+	Settings.select_car("turbo", 99)
+	check(Settings.selected_livery == CarCatalog.by_id("turbo").liveries.size() - 1, "zu große Lackierungsnummer begrenzt")
+	Settings.select_car("gibtsnicht", 2)
+	check(Settings.selected_car == "kompakt" and Settings.selected_livery == 0, "unbekanntes Auto -> Standardauto")
+	var cfg := ConfigFile.new()
+	cfg.load(TEST_SETTINGS)
+	cfg.set_value("auswahl", "auto", 42)
+	cfg.set_value("auswahl", "lackierung", "rot")
+	cfg.save(TEST_SETTINGS)
+	Settings.load_settings()
+	check(Settings.selected_car == "kompakt" and Settings.selected_livery == 0, "kaputte Auswahl in Datei -> Standard")
+	Settings.select_car("turbo", 1)
+	Settings.reset_defaults()
+	check(Settings.selected_car == "turbo", "„Standard wiederherstellen“ (Steuerung) behält die Fahrzeugwahl")
+
+	# Rennen übernimmt die Auswahl (ohne fest eingestelltes Auto in race.tscn)
+	var race: Race = load("res://scenes/race.tscn").instantiate()
+	race.save_best = false
+	add_child(race)
+	await frames(2)
+	var turbo := CarCatalog.by_id("turbo")
+	check(race.car_stats == turbo and race.car.livery_index == 1, "Rennen startet mit gewähltem Auto + Lackierung")
+	check(_paint_of(race.car.get_node("Modell")).is_equal_approx(turbo.liveries[1].paint), "Lackfarbe im Rennen = gewählte Lackierung")
+	race.queue_free()
+	await frames(2)
+
+	# Auswahlmenü
+	var menu := CarSelectMenu.new()
+	add_child(menu)
+	menu.open()
+	await frames(1)
+	check(menu.current_stats() == turbo and menu.livery_index == 1, "Menü zeigt gespeicherte Auswahl")
+	menu.select_car(menu.car_index + 1)
+	check(Settings.selected_car != "turbo" and Settings.selected_livery == 0, "Autowechsel wird sofort gespeichert, Lackierung 1")
+	menu.select_car(menu.car_index + cars.size())
+	check(menu.current_stats().id == Settings.selected_car, "Wechsel läuft zyklisch")
+	menu.select_livery(2)
+	await frames(1)
+	var cur := menu.current_stats()
+	check(Settings.selected_livery == mini(2, cur.liveries.size() - 1), "Lackierung gewählt und gespeichert")
+	check(_paint_of(menu._model).is_equal_approx(cur.liveries[Settings.selected_livery].paint), "Vorschau zeigt gewählte Lackierung")
+	check(menu._swatches.get_child_count() == cur.liveries.size(), "ein Farbfeld je Lackierung")
+	var started := [false]
+	menu.start_pressed.connect(func(): started[0] = true)
+	(menu.find_child("EtappeStarten", true, false) as Button).pressed.emit()
+	check(started[0], "„Etappe starten“ löst Start aus")
+	menu.queue_free()
+	await frames(1)
+	Settings.select_car("kompakt", 0)
 
 
 func _run() -> void:

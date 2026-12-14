@@ -80,20 +80,10 @@ func _setup_body() -> void:
 
 
 func _setup_model() -> void:
-	var packed: PackedScene = load(stats.model_path)
-	if packed == null:
-		push_error("Fahrzeugmodell fehlt: " + stats.model_path)
+	_model = build_model(stats, livery_index)
+	if _model == null:
 		return
-	_model = packed.instantiate()
-	_model.name = "Modell"
 	add_child(_model)
-	var mats := Toon.apply_to_tree(_model, 0.025)
-	if not stats.liveries.is_empty():
-		var liv: CarLivery = stats.liveries[clampi(livery_index, 0, stats.liveries.size() - 1)]
-		for m in mats.get("Lack", []):
-			m.albedo_color = liv.paint
-		for m in mats.get("Akzent", []):
-			m.albedo_color = liv.accent
 	cabin_node = _model.find_child("Kabine", true, false)
 
 
@@ -303,3 +293,21 @@ func place_at(xform: Transform3D) -> void:
 func set_cabin_visible(v: bool) -> void:
 	if cabin_node:
 		cabin_node.visible = v
+
+
+## Fahrzeugmodell mit Toon-Look und Lackierung bauen (auch für die Vorschau im Auswahlmenü).
+static func build_model(car_stats: CarStats, livery: int) -> Node3D:
+	var packed: PackedScene = load(car_stats.model_path)
+	if packed == null:
+		push_error("Fahrzeugmodell fehlt: " + car_stats.model_path)
+		return null
+	var model: Node3D = packed.instantiate()
+	model.name = "Modell"
+	var mats := Toon.apply_to_tree(model, 0.025)
+	if not car_stats.liveries.is_empty():
+		var liv: CarLivery = car_stats.liveries[clampi(livery, 0, car_stats.liveries.size() - 1)]
+		for m in mats.get("Lack", []):
+			m.albedo_color = liv.paint
+		for m in mats.get("Akzent", []):
+			m.albedo_color = liv.accent
+	return model

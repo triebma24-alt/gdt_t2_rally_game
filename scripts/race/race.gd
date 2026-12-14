@@ -38,7 +38,9 @@ func _ready() -> void:
 	if stage_scene == null:
 		stage_scene = load("res://scenes/stages/wald_01.tscn")
 	if car_stats == null:
-		car_stats = load("res://data/cars/kompakt.tres")
+		# Auswahl aus dem Menü (Settings) – Tests setzen car_stats direkt
+		car_stats = Settings.selected_stats()
+		livery_index = Settings.selected_livery
 	stage = stage_scene.instantiate()
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(stage)

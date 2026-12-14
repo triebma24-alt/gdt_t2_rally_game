@@ -2,9 +2,18 @@ class_name CarStats
 extends Resource
 ## Fahrzeugdaten (ADR 0004): Autos unterscheiden sich nur über diese Werte + Modell.
 
+## Kennung zum Speichern der Auswahl (siehe CarCatalog / Settings).
+@export var id := ""
 @export var display_name := "Auto"
+@export_multiline var description := ""
 @export_file("*.glb") var model_path := ""
 @export var liveries: Array[CarLivery] = []
+
+@export_group("Bewertung (Auswahlmenü, 1–5)")
+@export_range(1, 5) var rating_speed := 3
+@export_range(1, 5) var rating_acceleration := 3
+@export_range(1, 5) var rating_handling := 3
+@export_range(1, 5) var rating_drift := 3
 
 @export_group("Masse & Karosserie")
 @export var mass := 1100.0
@@ -44,3 +53,10 @@ extends Resource
 @export var handbrake_rear_grip := 0.32
 @export var downforce := 1.6
 @export var air_drag := 0.42
+
+
+const DRIVE_NAMES := ["Frontantrieb", "Heckantrieb", "Allrad"]
+
+
+func drive_name() -> String:
+	return DRIVE_NAMES[clampi(drive, 0, DRIVE_NAMES.size() - 1)]

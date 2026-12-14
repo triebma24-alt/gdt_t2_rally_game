@@ -23,7 +23,13 @@ accent = Color(0.95, 0.55, 0.12, 1)
 
 [resource]
 script = ExtResource("1_stats")
+id = "kompakt"
 display_name = "Kompakt 1.6"
+description = "Leicht und wendig mit Frontantrieb. Verzeiht Fehler und lässt sich mit der Handbremse spielerisch in enge Kehren werfen."
+rating_speed = 3
+rating_acceleration = 3
+rating_handling = 5
+rating_drift = 4
 model_path = "res://assets/models/autos/kompakt.glb"
 liveries = Array[ExtResource("2_livery")]([SubResource("Livery_1"), SubResource("Livery_2"), SubResource("Livery_3")])
 mass = 1000.0

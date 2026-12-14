@@ -5,6 +5,7 @@ extends Control
 const RACE_SCENE := "res://scenes/race.tscn"
 
 var _settings: SettingsMenu
+var _car_select: CarSelectMenu
 var _menu: Control
 
 
@@ -46,11 +47,12 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(title)
 	var sub := UiStyle.label("Herbstwald – Etappe 1 · Einzeletappe auf Zeit", 28, UiStyle.TEXT_DIM)
+	sub.name = "Untertitel"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(sub)
 	_menu.add_child(Control.new())
 
-	for entry in [["Etappe starten", _start_race], ["Einstellungen", _open_settings], ["Beenden", _quit]]:
+	for entry in [["Etappe starten", _open_car_select], ["Einstellungen", _open_settings], ["Beenden", _quit]]:
 		var b := Button.new()
 		b.name = entry[0].replace(" ", "")
 		b.text = entry[0]
@@ -72,6 +74,31 @@ func _ready() -> void:
 	_settings.closed.connect(_on_settings_closed)
 	add_child(_settings)
 
+	_car_select = CarSelectMenu.new()
+	_car_select.name = "Fahrzeugauswahl"
+	_car_select.closed.connect(_on_car_select_closed)
+	_car_select.start_pressed.connect(_start_race)
+	add_child(_car_select)
+
+	_update_subtitle()
+	(_menu.find_child("Etappestarten", false, false) as Button).grab_focus()
+
+
+func _update_subtitle() -> void:
+	var s := Settings.selected_stats()
+	var liv: String = s.liveries[Settings.selected_livery].display_name if not s.liveries.is_empty() else ""
+	(_menu.find_child("Untertitel", false, false) as Label).text = \
+		"Herbstwald – Etappe 1 · Einzeletappe auf Zeit · %s (%s)" % [s.display_name, liv]
+
+
+func _open_car_select() -> void:
+	_menu.visible = false
+	_car_select.open()
+
+
+func _on_car_select_closed() -> void:
+	_menu.visible = true
+	_update_subtitle()
 	(_menu.find_child("Etappestarten", false, false) as Button).grab_focus()
 
 

@@ -17,7 +17,13 @@ accent = Color(0.85, 0.1, 0.1, 1)
 
 [resource]
 script = ExtResource("1_stats")
+id = "turbo"
 display_name = "Allrad Turbo"
+description = "Allrad mit Turbo: zieht brachial aus den Kurven und ist auf Geraden der Schnellste. Schwerer – früh bremsen und sauber einlenken."
+rating_speed = 5
+rating_acceleration = 5
+rating_handling = 3
+rating_drift = 3
 model_path = "res://assets/models/autos/turbo.glb"
 liveries = Array[ExtResource("2_livery")]([SubResource("Livery_1"), SubResource("Livery_2")])
 mass = 1250.0

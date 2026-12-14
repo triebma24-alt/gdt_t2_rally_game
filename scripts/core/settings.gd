@@ -1,7 +1,8 @@
 class_name Settings
 extends RefCounted
-## Dauerhafte lokale Einstellungen (ADR 0007) in `user://settings.cfg`:
-## Tastenbelegung je Aktion (zwei Plätze, physische Keycodes) und Sichtbarkeit der Bedienungshilfe.
+## Dauerhafte lokale Einstellungen (ADR 0007/0008) in `user://settings.cfg`:
+## Tastenbelegung je Aktion (zwei Plätze, physische Keycodes), Sichtbarkeit der Bedienungshilfe
+## und die zuletzt gewählte Fahrzeug-/Lackierungsauswahl.
 
 const DEFAULT_PATH := "user://settings.cfg"
 
@@ -9,6 +10,9 @@ const DEFAULT_PATH := "user://settings.cfg"
 static var path := DEFAULT_PATH
 ## Bedienungshilfe (Seitenleiste) im Rennen anzeigen.
 static var show_help := true
+## Zuletzt gewähltes Fahrzeug (CarStats.id) und Lackierung (Index in CarStats.liveries).
+static var selected_car := ""
+static var selected_livery := 0
 
 static var _loaded := false
 
@@ -23,11 +27,18 @@ static func load_once() -> void:
 static func load_settings() -> void:
 	_loaded = true
 	show_help = true
+	selected_car = ""
+	selected_livery = 0
 	InputSetup.apply_defaults()
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
+		_validate_selection()
 		return
 	show_help = bool(cfg.get_value("hud", "seitenleiste", true))
+	selected_car = str(cfg.get_value("auswahl", "auto", ""))
+	var liv = cfg.get_value("auswahl", "lackierung", 0)
+	selected_livery = liv if liv is int else 0
+	_validate_selection()
 	for action in InputSetup.DEFAULTS:
 		var keys = cfg.get_value("tasten", action, null)
 		if keys is Array and keys.size() == InputSetup.SLOTS and keys.any(func(k): return k is int and k != KEY_NONE):
@@ -38,6 +49,8 @@ static func load_settings() -> void:
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("hud", "seitenleiste", show_help)
+	cfg.set_value("auswahl", "auto", selected_car)
+	cfg.set_value("auswahl", "lackierung", selected_livery)
 	for action in InputSetup.DEFAULTS:
 		cfg.set_value("tasten", action, InputSetup.get_keys(action))
 	var err := cfg.save(path)
@@ -45,7 +58,33 @@ static func save_settings() -> void:
 		push_warning("Einstellungen konnten nicht gespeichert werden: %s" % error_string(err))
 
 
+## Fahrzeug + Lackierung wählen (ungültige Werte werden korrigiert) und speichern.
+static func select_car(car_id: String, livery: int) -> void:
+	selected_car = car_id
+	selected_livery = livery
+	_validate_selection()
+	save_settings()
+
+
+## Gewähltes Fahrzeug (nie null, solange der Katalog Autos enthält).
+static func selected_stats() -> CarStats:
+	_validate_selection()
+	return CarCatalog.by_id(selected_car)
+
+
+## Unbekanntes Auto -> erstes Auto des Katalogs; Lackierung in den gültigen Bereich.
+static func _validate_selection() -> void:
+	var stats := CarCatalog.by_id(selected_car)
+	if stats == null:
+		selected_car = CarCatalog.default_id()
+		stats = CarCatalog.by_id(selected_car)
+		selected_livery = 0
+	var n := stats.liveries.size()
+	selected_livery = clampi(selected_livery, 0, maxi(n - 1, 0))
+
+
 ## Standardbelegung + eingeblendete Hilfe wiederherstellen (und speichern).
+## Die Fahrzeugauswahl bleibt erhalten (gehört nicht zur Steuerung).
 static func reset_defaults() -> void:
 	InputSetup.apply_defaults()
 	show_help = true
