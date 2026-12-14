@@ -20,6 +20,7 @@ func _ready() -> void:
 	await _test_ghost()
 	await _test_pace_notes()
 	await _test_stage_layout()
+	await _test_effects_audio()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	_cleanup_ghost_files()
@@ -580,6 +581,241 @@ func _test_stage_layout() -> void:
 	check(rocks.size() > 50 and r_bad == 0, "keine Felsen auf der Fahrbahn (%d, %d zu nah)" % [rocks.size(), r_bad])
 	race.queue_free()
 	await frames(2)
+
+
+## Betrag der Frequenz `hz` im Signal (Goertzel, normiert) – prüft Tonhöhen ohne FFT.
+func _goertzel(sig: PackedVector2Array, hz: float, rate: float) -> float:
+	var w := TAU * hz / rate
+	var c := 2.0 * cos(w)
+	var s1 := 0.0
+	var s2 := 0.0
+	for v in sig:
+		var s0 := v.x + c * s1 - s2
+		s2 = s1
+		s1 = s0
+	return sqrt(maxf(s1 * s1 + s2 * s2 - c * s1 * s2, 0.0)) / sig.size()
+
+
+func _rms(sig: PackedVector2Array) -> float:
+	var e := 0.0
+	for v in sig:
+		e += v.x * v.x
+	return sqrt(e / maxf(sig.size(), 1))
+
+
+func _max_step(sig: PackedVector2Array) -> float:
+	var m := 0.0
+	for i in range(1, sig.size()):
+		m = maxf(m, absf(sig[i].x - sig[i - 1].x))
+	return m
+
+
+func _test_effects_audio() -> void:
+	print("Partikel + Ton")
+	# --- Einmal-Effekte
+	var all_ok := true
+	for n in Sfx.NAMES:
+		var smp := Sfx.samples(n)
+		var peak := 0.0
+		for v in smp:
+			peak = maxf(peak, absf(v))
+		all_ok = all_ok and smp.size() > 1000 and smp.size() < Sfx.RATE * 2 and peak > 0.1 and peak <= 1.0
+	check(all_ok, "Effektklänge erzeugt, hörbar, ohne Übersteuerung (%d)" % Sfx.NAMES.size())
+	var wav := Sfx.stream("ziel")
+	check(wav.data.size() == Sfx.samples("ziel").size() * 2 and Sfx.stream("ziel") == wav, "WAV 16 bit, zwischengespeichert")
+
+	# --- Motor: Tonhöhe folgt der Drehzahl, Last macht lauter, weiche Übergänge
+	var eng := EngineSynth.new(22050.0)
+	eng.target_rpm = 1500.0
+	eng.rpm = 1500.0
+	var lo := eng.render(11025)
+	var f_lo := EngineSynth.firing_hz(1500.0)
+	check(_goertzel(lo, f_lo, 22050.0) > 3.0 * _goertzel(lo, f_lo * 1.37, 22050.0), "Motor: Grundton bei %.0f Hz (1500 U/min)" % f_lo)
+	eng.target_rpm = 6000.0
+	eng.rpm = 6000.0
+	var hi := eng.render(11025)
+	var f_hi := EngineSynth.firing_hz(6000.0)
+	check(_goertzel(hi, f_hi, 22050.0) > 3.0 * _goertzel(hi, f_lo, 22050.0), "Motor: bei 6000 U/min Grundton %.0f Hz" % f_hi)
+	eng.target_load = 0.0
+	eng.cur_load = 0.0
+	var idle_rms := _rms(eng.render(8000))
+	eng.target_load = 1.0
+	eng.cur_load = 1.0
+	var load_rms := _rms(eng.render(8000))
+	check(load_rms > idle_rms * 1.3, "Motor unter Last lauter (%.2f > %.2f)" % [load_rms, idle_rms])
+	eng.target_rpm = 1000.0
+	var jump := eng.render(220)  # 10 ms nach Gaswegnahme
+	check(eng.rpm > 4000.0, "Drehzahl fällt geglättet, nicht sprunghaft (%.0f nach 10 ms)" % eng.rpm)
+	eng.render(22050)
+	check(absf(eng.rpm - 1000.0) < 50.0, "Drehzahl erreicht das Ziel (%.0f)" % eng.rpm)
+	var peak_e := 0.0
+	for v in hi + jump:
+		peak_e = maxf(peak_e, absf(v.x))
+	check(peak_e <= 0.81 and _max_step(jump) < 0.5, "Motor ohne Übersteuerung/Knackser (Spitze %.2f)" % peak_e)
+
+	# --- Reifen
+	var ts := TireSynth.new(22050.0)
+	ts.kind = TireSynth.Kind.LOOSE
+	ts.target_amount = 0.0
+	check(_rms(ts.render(4000)) < 0.001, "Reifen still ohne Rutschen")
+	ts.target_amount = 1.0
+	ts.amount = 1.0
+	var loose := _rms(ts.render(8000))
+	check(loose > 0.05, "Schotter knirscht beim Rutschen (%.2f)" % loose)
+	ts.kind = TireSynth.Kind.SQUEAL
+	var sq := ts.render(8000)
+	check(_goertzel(sq, 880.0, 22050.0) > 3.0 * _goertzel(sq, 300.0, 22050.0), "Asphalt quietscht um 880 Hz")
+	check(TireSynth.kind_for("schotter") == TireSynth.Kind.LOOSE and TireSynth.kind_for("gras") == TireSynth.Kind.SOFT and TireSynth.kind_for("asphalt") == TireSynth.Kind.SQUEAL, "Reifengeräusch je Untergrund")
+
+	# --- Staub-Formel
+	var st := {"grounded": true, "surface": "schotter", "skid": 1.0, "front": false, "driven": false, "slip": 0.0}
+	var k_slide := CarEffects.dust_intensity(st, 15.0, 0.0)
+	check(k_slide > 0.6, "Driften auf Schotter: viel Staub (%.2f)" % k_slide)
+	st.skid = 0.0
+	var k_roll := CarEffects.dust_intensity(st, 25.0, 0.0)
+	check(k_roll > 0.05 and k_roll < 0.4, "zügig auf Schotter: leichte Staubfahne (%.2f)" % k_roll)
+	check(CarEffects.dust_intensity(st, 3.0, 0.0) == 0.0, "langsam ohne Rutschen: kein Staub")
+	st.surface = "asphalt"
+	st.skid = 1.0
+	check(CarEffects.dust_intensity(st, 15.0, 0.0) == 0.0, "Asphalt: kein Staub")
+	st.surface = "gras"
+	check(CarEffects.dust_intensity(st, 15.0, 0.0) < k_slide, "Gras staubt weniger als Schotter")
+	st.grounded = false
+	check(CarEffects.dust_intensity(st, 15.0, 0.0) == 0.0, "Rad in der Luft: kein Staub")
+
+	# --- Im Rennen
+	Settings.volume_engine = 0.8
+	var race := _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	check(race.effects != null and race.audio != null, "Rennen hat Staub und Ton")
+	race.countdown_seconds = 3.0
+	await frames(int(3.2 * 120))
+	var cd := Array(race.audio.played).count("countdown")
+	check(cd == 3 and race.audio.played.has("los"), "Countdown-Töne 3·kurz + LOS (%d)" % cd)
+	var car := race.car
+	car.player_controlled = false
+	race.audio.update_targets(0.0)
+	check(absf(race.audio.engine.target_rpm - EngineSynth.IDLE_RPM) < 1.0, "Stand ohne Gas: Leerlauf")
+	car.throttle_input = 1.0
+	await frames(2)
+	race.audio.update_targets(0.0)
+	check(race.audio.engine.target_rpm > 1500.0 and race.audio.engine.target_load > 0.9, "Gas: Drehzahl und Last steigen (%.0f)" % race.audio.engine.target_rpm)
+	var shifted := false
+	var max_gear := 1
+	for i in 600:
+		await get_tree().physics_frame
+		race.audio.update_targets(1.0 / 120.0)
+		max_gear = maxi(max_gear, car.gear)
+		if race.audio.is_shifting():
+			shifted = true
+			check(race.audio.engine.target_load == 0.0, "beim Hochschalten kurz Gas weg")
+			break
+	check(shifted, "Hochschalten erkannt (Gang %d)" % max_gear)
+	# Driften mit Handbremse auf Schotter -> Staub an den Hinterrädern + Reifengeräusch
+	for i in 240:
+		await get_tree().physics_frame
+	car.steer_input = 1.0
+	car.handbrake_input = true
+	var dust_seen := false
+	var tire_seen := 0.0
+	var color_ok := false
+	for i in 90:
+		await get_tree().physics_frame
+		race.audio.update_targets(1.0 / 120.0)
+		tire_seen = maxf(tire_seen, race.audio.tires.target_amount)
+		for w in 4:
+			if race.effects.emitter(w).emitting and race.effects.intensity(w) > 0.3:
+				dust_seen = true
+				var dc := race.effects.dust_color(w)
+				var exp_c: Color = Surfaces.DATA[car.wheel_states()[w].surface]["dust"]
+				color_ok = color_ok or (is_equal_approx(dc.r, exp_c.r) and is_equal_approx(dc.g, exp_c.g))
+	check(dust_seen, "Driften wirbelt Staub auf")
+	check(color_ok, "Staubfarbe passt zum Untergrund")
+	check(tire_seen > 0.3, "Reifen rutschen hörbar (%.2f)" % tire_seen)
+	var mat := race.effects.emitter(0).draw_pass_1.surface_get_material(0) as StandardMaterial3D
+	check(mat.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED and mat.distance_fade_min_distance >= 2.0, "Staub blendet nahe der Kamera aus (Sicht frei)")
+	car.steer_input = 0.0
+	car.handbrake_input = false
+	car.throttle_input = 0.0
+	# Reset-Ton
+	race.reset_car()
+	check(race.audio.played.has("reset"), "Reset-Ton")
+	await frames(30)
+	check(not race.effects.emitter(0).emitting and not race.effects.emitter(2).emitting, "nach Stillstand kein Staub")
+
+	# Sprung: aus 3 m Höhe fallen lassen -> Landung (Staubstoß + Ton)
+	var landings := [0.0]
+	car.landed.connect(func(sv: float): landings[0] = sv)
+	var before := race.effects.landing_count()
+	car.place_at(race.stage.transform_at(300.0).translated(Vector3.UP * 3.0))
+	for i in 150:
+		await get_tree().physics_frame
+	check(landings[0] > 0.3, "Landung erkannt (Stärke %.2f)" % landings[0])
+	check(race.effects.landing_count() > before, "Landung wirbelt Staub auf")
+	check(race.audio.played.has("landung"), "Landegeräusch")
+
+	# Anprall: Hindernis-Wand vor das Auto stellen und hineinfahren
+	var hits := []
+	car.impact.connect(func(sv: float, kind: String): hits.append([sv, kind]))
+	var xf := race.stage.transform_at(600.0)
+	car.place_at(xf.translated(Vector3.UP * 0.9))
+	var wall := StaticBody3D.new()
+	wall.set_meta("hindernis", "zaun")
+	var ws := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(10, 3, 1)
+	ws.shape = box
+	wall.add_child(ws)
+	race.add_child(wall)
+	wall.global_transform = Transform3D(xf.basis, xf.origin - xf.basis.z * 25.0 + Vector3.UP * 1.5)
+	car.throttle_input = 1.0
+	for i in 480:
+		await get_tree().physics_frame
+		if not hits.is_empty():
+			break
+	car.throttle_input = 0.0
+	check(not hits.is_empty() and hits[0][1] == "zaun", "Anprall an Hindernis erkannt (%s)" % str(hits))
+	check(race.audio.played.has("aufprall_hart") or race.audio.played.has("aufprall_weich"), "Anprallgeräusch")
+	wall.queue_free()
+	# Ziel -> Bestzeit-Klang
+	for gi in range(1, race.stage.gate_offsets.size()):
+		race._on_gate_entered(gi, car)
+	check(race.audio.played.has("bestzeit"), "Ziel mit neuer Bestzeit: Fanfare")
+	race.queue_free()
+	await frames(2)
+	_cleanup_ghost_files()
+
+	# --- Lautstärken
+	Settings.set_volume("motor", 0.5)
+	check(absf(AudioSetup.bus_linear(AudioSetup.BUS_ENGINE) - 0.5) < 0.01, "Motor-Bus auf 50 %")
+	Settings.set_volume("effekte", 0.0)
+	check(AudioSetup.bus_linear(AudioSetup.BUS_EFFECTS) == 0.0, "Effekte 0 % = stumm")
+	Settings.set_volume("gesamt", 1.7)
+	check(Settings.volume_master == 1.0, "Lautstärke begrenzt auf 100 %")
+	Settings.load_settings()
+	check(is_equal_approx(Settings.volume_engine, 0.5) and Settings.volume_effects == 0.0, "Lautstärken gespeichert und geladen")
+	var cfg := ConfigFile.new()
+	cfg.load(TEST_SETTINGS)
+	cfg.set_value("audio", "motor", "laut")
+	cfg.save(TEST_SETTINGS)
+	Settings.load_settings()
+	check(is_equal_approx(Settings.volume_engine, Settings.DEFAULT_VOLUME), "ungültiger Wert -> Standard")
+	Settings.reset_defaults()
+	check(Settings.volume_effects == Settings.DEFAULT_VOLUME and AudioSetup.bus_linear(AudioSetup.BUS_EFFECTS) > 0.7, "Standard wiederherstellen: Ton 80 %")
+	var menu := SettingsMenu.new()
+	add_child(menu)
+	menu.open()
+	var sl := menu.find_child("Lautstaerke_motor", true, false) as HSlider
+	check(sl != null and is_equal_approx(sl.value, 80.0), "Einstellungsmenü: Motor-Regler auf 80")
+	sl.value = 35.0
+	check(is_equal_approx(Settings.volume_engine, 0.35), "Regler setzt die Lautstärke (35 %)")
+	await frames(2)
+	var panel := menu.get_child(1) as Control
+	var vp := menu.get_viewport_rect().size
+	check(panel.size.x <= vp.x and panel.size.y <= vp.y, "Menü passt auf 1920×1080 (%.0f×%.0f)" % [panel.size.x, panel.size.y])
+	Settings.reset_defaults()
+	menu.queue_free()
+	await frames(1)
 
 
 func _run() -> void:
