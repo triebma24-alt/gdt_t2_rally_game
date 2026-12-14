@@ -253,7 +253,7 @@ func _build_help_panel() -> void:
 		col.add_child(row)
 	col.add_child(UiStyle.label("Cockpit: Maus = Umsehen", 18, UiStyle.TEXT_DIM))
 
-	_help_hidden_hint = UiStyle.label("", 16, Color(1, 1, 1, 0.6))
+	_help_hidden_hint = UiStyle.label("", 18, Color(1, 1, 1, 0.65))
 	_help_hidden_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_help_hidden_hint)
 	_anchor(_help_hidden_hint, Vector2(1.0, 0.5), Rect2(-428, -14, 400, 28))

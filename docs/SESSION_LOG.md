@@ -145,3 +145,53 @@ Kompakt 1:31,91 (Vmax 102 km/h), Turbo 1:24,02 (Vmax 114 km/h).
 ### 2.8 Stand / Nächste Schritte
 Fahrbares Grundgerüst steht. Nächste Schritte: Probefahrt + Tuning mit dem User, Bestzeit-Geist,
 HUD-Pace-Notes, Staub und Motorsound, Auto-/Lackierungsauswahl.
+
+---
+
+## Sitzung 2b – 2026-12-14 – Bedienungshilfe, Einstellungen & Tastenbelegung
+
+### 2b.1 Auftrag
+> **USER:** Erster eigener Fahrtest fühlte sich sehr gut an. Nächster Schritt Bedienbarkeit:
+> (1) kompakte, halbtransparente Seitenleiste mit allen wichtigen Tasten im HUD (Gas/Bremse/Rückwärts,
+> Lenken, Handbremse, Kamera, Zurücksetzen +3 s, Pause, Hinweis Maus-Umsehen), Tasten dynamisch aus der
+> Belegung, ein-/ausblendbar per Taste (`H`/`F1`) und Schalter (Standard an); (2) Einstellungsmenü aus
+> Haupt- und Pausenmenü, alle Fahr-/Kameratasten per Tastendruck neu belegen, Konfliktschutz, „Standard
+> wiederherstellen“, dauerhaft in `user://settings.cfg`; (3) Headless-Tests, Screenshot-Prüfung bei
+> 1920×1080, Doku – danach Rückmeldung vor den nächsten Features.
+
+### 2b.2 Umsetzung
+**CLAUDE:** Entscheidungen in **ADR 0007** festgehalten.
+- `InputSetup` neu: Standardbelegung mit zwei Plätzen je Aktion, neue Aktion `hilfe` (H/F1), `pause` fest
+  auf Esc; Anzeigenamen über das aktuelle Tastaturlayout, deutsche Namen (Leertaste, Strg, Pfeile …).
+- `Settings` (statische Klasse): Laden/Speichern `user://settings.cfg`, `assign_key` mit **Tausch** bei
+  Konflikten (Meldung im Menü), Schutz für Esc und die einzige Taste einer Aktion, Bereinigung kaputter
+  Dateien, `reset_defaults`.
+- `SettingsMenu`: Raster Aktion | Taste 1 | Taste 2, Klick → „… Taste drücken“, Rechtsklick leert,
+  Esc bricht ab, Schalter „Bedienungshilfe anzeigen“, „Standard wiederherstellen“, „Zurück“.
+- `Hud`: Seitenleiste „Steuerung“ rechts mittig (zwischen Fortschrittsbalken und Tacho), Tasten live aus
+  der InputMap; ausgeblendet bleibt ein dezenter Hinweis „H / F1: Bedienungshilfe“. Pausenmenü um
+  „Einstellungen“ ergänzt, „Beenden“ → „Hauptmenü“. Die alte Hinweiszeile unten links entfällt.
+- `MainMenu` als neue Startszene (`scenes/main_menu.tscn`), gemeinsamer Look über `UiStyle`.
+- Zielmeldung nennt die Tasten ebenfalls dynamisch.
+
+### 2b.3 Prüfung
+`CMD:` `lsp_project_diagnostics` → 16 Skripte, 0 Fehler
+`CMD:` `run_tests.tscn` → zunächst 1 Fehler („Pause fest auf Esc“: feste Aktionen wurden auf zwei Plätze
+aufgefüllt) → behoben → **TESTS: OK**, später 70 Prüfungen (Laden ohne Datei, Ändern, Tausch,
+Esc-Schutz, Leeren, Speichern/Laden, Bereinigung, Standard; Seitenleiste zeigt Umbelegung,
+Hilfe-Taste blendet aus und speichert; Menü belegt per Tastendruck um; Fahrtests beider Autos).
+Tests nutzen `user://test_settings.cfg`, die echte Datei bleibt unberührt.
+`CMD:` `game_start` + Fenster auf 1920×1080 + `runtime_screenshot`: Hauptmenü, Einstellungsmenü,
+Rennen mit Seitenleiste, Pausenmenü, Umbelegung live.
+
+**CLAUDE:** Gefundene und behobene Punkte aus der Sichtprüfung:
+- Ein simulierter Tastendruck **ohne Tastencode** wurde als „keine Taste“ übernommen (Kamera ohne Taste) →
+  solche Ereignisse werden ignoriert, `assign_key` lehnt `KEY_NONE` ab, Aktionen ohne Taste in der Datei
+  fallen auf Standard zurück (je ein neuer Test). Spieler-Einstellungen danach auf Standard zurückgesetzt.
+- Im Tacho überlappten „Gang 2“ und „Schotter“ → Untergrund rechtsbündig.
+- Der eingeschaltete Schalter färbte die ganze Zeile orange → eigener Stil für `CheckButton`.
+- Seitenleiste etwas größer gesetzt (19/20 px) für bessere Lesbarkeit bei 1920×1080.
+
+### 2b.4 Stand
+Bedienbarkeit fertig. Vorschläge für danach: Auto-/Lackierungswahl, Bestzeit-Geist, Pace Notes im HUD,
+Staub + Motorsound, weitere Etappen.
