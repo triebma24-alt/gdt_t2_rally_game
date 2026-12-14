@@ -19,6 +19,7 @@ func _ready() -> void:
 	await _test_car_selection()
 	await _test_ghost()
 	await _test_pace_notes()
+	await _test_stage_layout()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	_cleanup_ghost_files()
@@ -513,6 +514,73 @@ func _test_pace_notes() -> void:
 	race.queue_free()
 	await frames(2)
 	_cleanup_ghost_files()
+
+
+## Etappe nach dem Neuerzeugen: Fahrbahn, Gelände, Tore, Zäune, Bäume, Felsen passen zur Mittellinie.
+func _test_stage_layout() -> void:
+	print("Etappen-Aufbau")
+	var race := _new_race("res://data/cars/kompakt.tres")
+	await frames(2)
+	var st := race.stage
+	var worst_ground := 0.0
+	var worst_lat := 0.0
+	var off := 0.0
+	while off < st.length:
+		var xf := st.transform_at(off)
+		var p := st.to_local(xf.origin)
+		worst_ground = maxf(worst_ground, absf(st.terrain_height(p.x, p.z) - p.y))
+		# Querneigung der Fahrbahn: Gelände links/rechts am Fahrbahnrand
+		var side := xf.basis.x * (st.road_width * 0.5)
+		var l := st.to_local(xf.origin - side)
+		var r := st.to_local(xf.origin + side)
+		worst_lat = maxf(worst_lat, absf(st.terrain_height(l.x, l.z) - st.terrain_height(r.x, r.z)))
+		off += 5.0
+	check(worst_ground < 0.6, "Gelände unter der Mittellinie folgt der Fahrbahn (max %.2f m)" % worst_ground)
+	check(worst_lat < 1.0, "Fahrbahn quer nicht gekippt (max %.2f m Höhenunterschied)" % worst_lat)
+	var gates_ok := true
+	for gi in st.gate_offsets.size():
+		var gate := st.get_node("Tor_%d" % gi) as Node3D
+		var exp := st.transform_at(st.gate_offsets[gi]).origin
+		gates_ok = gates_ok and gate.global_position.distance_to(exp) < 0.05
+	check(gates_ok, "Tore stehen auf der Mittellinie (%d)" % st.gate_offsets.size())
+	var min_road := st.road_width * 0.5 + st.shoulder_width
+	var fences := (st.get_node("ZaunMulti") as MultiMeshInstance3D).multimesh
+	var f_bad := 0
+	for i in fences.instance_count:
+		var fp := fences.get_instance_transform(i).origin
+		var cp := st.curve.get_closest_point(fp)
+		var lat := Vector2(fp.x - cp.x, fp.z - cp.z).length()
+		if lat < min_road or lat > min_road + 4.0 or absf(fp.y - (st.terrain_height(fp.x, fp.z) - 0.05)) > 0.05:
+			f_bad += 1
+	check(fences.instance_count > 50 and f_bad == 0, "Zäune am Kurvenrand auf dem Gelände (%d Stück, %d daneben)" % [fences.instance_count, f_bad])
+	var t_bad := 0
+	var t_total := 0
+	var t_float := 0
+	for k in 4:
+		var node := st.get_node_or_null("Baeume_%d" % k) as MultiMeshInstance3D
+		if node == null:
+			continue
+		var mm := node.multimesh
+		for i in range(0, mm.instance_count, 7):
+			var tp := mm.get_instance_transform(i).origin
+			var cp := st.curve.get_closest_point(tp)
+			t_total += 1
+			if Vector2(tp.x - cp.x, tp.z - cp.z).length() < min_road + 1.5:
+				t_bad += 1
+			if absf(tp.y - (st.terrain_height(tp.x, tp.z) - 0.2)) > 0.05:
+				t_float += 1
+	check(t_total > 300 and t_bad == 0, "keine Bäume auf der Fahrbahn (%d geprüft)" % t_total)
+	check(t_float == 0, "Bäume stehen auf dem Gelände (%d schweben/versinken)" % t_float)
+	var rocks := (st.get_node("FelsenMulti") as MultiMeshInstance3D).multimesh
+	var r_bad := 0
+	for i in rocks.instance_count:
+		var rp := rocks.get_instance_transform(i).origin
+		var cp := st.curve.get_closest_point(rp)
+		if Vector2(rp.x - cp.x, rp.z - cp.z).length() < min_road + 1.0:
+			r_bad += 1
+	check(r_bad == 0, "keine Felsen auf der Fahrbahn (%d)" % rocks.instance_count)
+	race.queue_free()
+	await frames(2)
 
 
 func _run() -> void:
