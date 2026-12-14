@@ -48,7 +48,8 @@ func _ready() -> void:
 	InputSetup.ensure()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # Pause-Taste muss auch pausiert funktionieren
 	if stage_scene == null:
-		stage_scene = load("res://scenes/stages/wald_01.tscn")
+		# Auswahl aus dem Menü (Settings) – Tests können stage_scene direkt setzen
+		stage_scene = load(Settings.selected_stage_info().scene)
 	if car_stats == null:
 		# Auswahl aus dem Menü (Settings) – Tests setzen car_stats direkt
 		car_stats = Settings.selected_stats()

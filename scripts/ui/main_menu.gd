@@ -1,12 +1,16 @@
 class_name MainMenu
 extends Control
-## Start-/Hauptmenü: Etappe starten, Einstellungen, Beenden.
+## Start-/Hauptmenü: Etappenwahl (◀/▶, ADR 0012), Etappe starten (-> Fahrzeugwahl), Einstellungen, Beenden.
 
 const RACE_SCENE := "res://scenes/race.tscn"
 
 var _settings: SettingsMenu
 var _car_select: CarSelectMenu
 var _menu: Control
+var _bg_gradient: Gradient
+var _stage_name: Label
+var _stage_info: Label
+var _stage_desc: Label
 
 
 func _ready() -> void:
@@ -22,6 +26,7 @@ func _ready() -> void:
 	grad.set_color(0, Color(0.16, 0.20, 0.30))
 	grad.set_color(1, Color(0.80, 0.46, 0.18))
 	grad.add_point(0.62, Color(0.55, 0.36, 0.26))
+	_bg_gradient = grad
 	var tex := GradientTexture2D.new()
 	tex.gradient = grad
 	tex.fill_from = Vector2(0.5, 0.0)
@@ -46,11 +51,11 @@ func _ready() -> void:
 	var title := UiStyle.label("Rallye Spiel", 110)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(title)
-	var sub := UiStyle.label("Herbstwald – Etappe 1 · Einzeletappe auf Zeit", 28, UiStyle.TEXT_DIM)
+	var sub := UiStyle.label("Einzeletappe auf Zeit", 28, UiStyle.TEXT_DIM)
 	sub.name = "Untertitel"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(sub)
-	_menu.add_child(Control.new())
+	_menu.add_child(_build_stage_picker())
 
 	for entry in [["Etappe starten", _open_car_select], ["Einstellungen", _open_settings], ["Beenden", _quit]]:
 		var b := Button.new()
@@ -84,11 +89,71 @@ func _ready() -> void:
 	(_menu.find_child("Etappestarten", false, false) as Button).grab_focus()
 
 
+func _build_stage_picker() -> Control:
+	var panel := PanelContainer.new()
+	panel.name = "Etappenwahl"
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(0.5, 12, 18))
+	panel.custom_minimum_size = Vector2(900, 0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	panel.add_child(row)
+	var prev := Button.new()
+	prev.name = "VorherigeEtappe"
+	prev.text = "◀"
+	prev.custom_minimum_size = Vector2(70, 70)
+	prev.pressed.connect(func(): select_stage(StageCatalog.index_of(Settings.selected_stage) - 1))
+	row.add_child(prev)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 4)
+	row.add_child(mid)
+	_stage_name = UiStyle.label("", 40)
+	_stage_name.name = "EtappenName"
+	_stage_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_stage_name)
+	_stage_info = UiStyle.label("", 22, UiStyle.ACCENT)
+	_stage_info.name = "EtappenInfo"
+	_stage_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_stage_info)
+	_stage_desc = UiStyle.label("", 20, UiStyle.TEXT_DIM)
+	_stage_desc.name = "EtappenBeschreibung"
+	_stage_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stage_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stage_desc.custom_minimum_size = Vector2(700, 0)
+	mid.add_child(_stage_desc)
+	var next := Button.new()
+	next.name = "NaechsteEtappe"
+	next.text = "▶"
+	next.custom_minimum_size = Vector2(70, 70)
+	next.pressed.connect(func(): select_stage(StageCatalog.index_of(Settings.selected_stage) + 1))
+	row.add_child(next)
+	return panel
+
+
+## Etappe nach Index wählen (zyklisch), speichern und Anzeige aktualisieren.
+func select_stage(index: int) -> void:
+	var n := StageCatalog.all().size()
+	Settings.select_stage(StageCatalog.all()[posmod(index, n)].id)
+	_update_subtitle()
+
+
 func _update_subtitle() -> void:
 	var s := Settings.selected_stats()
 	var liv: String = s.liveries[Settings.selected_livery].display_name if not s.liveries.is_empty() else ""
 	(_menu.find_child("Untertitel", false, false) as Label).text = \
-		"Herbstwald – Etappe 1 · Einzeletappe auf Zeit · %s (%s)" % [s.display_name, liv]
+		"Einzeletappe auf Zeit · %s (%s)" % [s.display_name, liv]
+	var st := Settings.selected_stage_info()
+	var i := StageCatalog.index_of(st.id)
+	_stage_name.text = st.title
+	var best := StageCatalog.best_time(st.id, s)
+	_stage_info.text = "%s · %.1f km · Etappe %d von %d · Bestzeit %s" % [st.environment,
+		StageCatalog.length_of(st.id) / 1000.0, i + 1, StageCatalog.all().size(),
+		Hud.format_time(best) if best > 0.0 else "–"]
+	_stage_desc.text = st.description
+	var cols: Array = st.menu_colors
+	_bg_gradient.set_color(0, cols[0])
+	_bg_gradient.set_color(1, cols[1])
+	_bg_gradient.set_color(2, cols[2])
 
 
 func _open_car_select() -> void:

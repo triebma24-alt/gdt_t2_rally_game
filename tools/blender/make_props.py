@@ -1,9 +1,11 @@
 """Erzeugt Low-Poly-Deko-Objekte für die Etappen und exportiert je Objekt ein GLB.
 
 Aufruf:
-  blender.exe -b --factory-startup --python tools/blender/make_props.py -- <ausgabe_ordner>
+  blender.exe -b --factory-startup --python tools/blender/make_props.py -- <ausgabe_ordner> [name ...]
 
-Erzeugt: baum_tanne.glb, baum_herbst.glb, zaun.glb, fels.glb
+Erzeugt: baum_tanne.glb, baum_herbst.glb, zaun.glb, fels.glb (Wald/Herbst),
+         kaktus.glb, busch_trocken.glb, fels_rot.glb (Wüste)
+Mit Namen nach dem Ordner werden nur diese Objekte erzeugt (die übrigen GLBs bleiben unverändert).
 Jedes GLB enthält genau ein Mesh-Objekt (Ursprung am Boden), damit Godot es per MultiMesh streuen kann.
 """
 import math
@@ -24,11 +26,12 @@ def material(name, color, rough=0.9):
     return mat
 
 
-def cone(bm, r1, r2, depth, z, segments, mat_index, jitter=0.0, rng=None):
+def cone(bm, r1, r2, depth, z, segments, mat_index, jitter=0.0, rng=None, x=0.0):
     res = bmesh.ops.create_cone(bm, cap_ends=True, segments=segments, radius1=r1, radius2=r2,
                                 depth=depth)
     for v in res["verts"]:
         v.co.z += z + depth / 2
+        v.co.x += x
         if jitter and rng:
             v.co.x += rng.uniform(-jitter, jitter)
             v.co.y += rng.uniform(-jitter, jitter)
@@ -72,8 +75,19 @@ def export(name, bm, mats, out_dir):
 
 
 def main():
-    out_dir = sys.argv[sys.argv.index("--") + 1]
+    args = sys.argv[sys.argv.index("--") + 1:]
+    out_dir = args[0]
+    only = set(args[1:])
     os.makedirs(out_dir, exist_ok=True)
+    global export
+    _export = export
+
+    def export(name, bm, mats, out_dir):  # noqa: F811 – Filter auf gewünschte Namen
+        if only and name not in only:
+            bm.free()
+            return
+        _export(name, bm, mats, out_dir)
+
     rng = random.Random(7)
 
     # Tanne: Stamm + drei gestapelte Kegel, ca. 9 m hoch
@@ -103,6 +117,33 @@ def main():
     bm = bmesh.new()
     ico(bm, 0.9, (0, 0, 0.45), 0, rng, squash=0.7, jitter=0.25)
     export("fels", bm, [("Stein", (0.45, 0.43, 0.40))], out_dir)
+
+    # --- Wüste (eigener Zufallsstrom, damit die Wald-Objekte unverändert bleiben)
+    rng = random.Random(23)
+
+    # Kaktus (Säulenkaktus): Stamm + zwei abgeknickte Arme aus Achtkant-Kegeln, ca. 4,5 m
+    bm = bmesh.new()
+    cone(bm, 0.42, 0.34, 4.2, 0.0, 8, 0)
+    cone(bm, 0.34, 0.05, 0.35, 4.2, 8, 0)
+    for side, h, up in ((1, 1.7, 1.6), (-1, 2.4, 1.2)):
+        # waagerechtes Stück
+        box(bm, (side * 0.75, 0, h), (1.0, 0.5, 0.5), 0)
+        # senkrechter Arm
+        cone(bm, 0.27, 0.22, up + 0.2, h - 0.2, 8, 0, x=side * 1.15)
+        cone(bm, 0.22, 0.04, 0.25, h + up, 8, 0, x=side * 1.15)
+    export("kaktus", bm, [("Kaktus", (0.22, 0.42, 0.20))], out_dir)
+
+    # Trockener Busch: flache, zerzauste Klumpen, ca. 0,9 m hoch, ohne Kollision gestreut
+    bm = bmesh.new()
+    for c, r in (((0, 0, 0.35), 0.6), ((0.45, 0.2, 0.3), 0.45), ((-0.4, -0.25, 0.28), 0.5)):
+        ico(bm, r, c, 0, rng, squash=0.65, jitter=0.35)
+    export("busch_trocken", bm, [("Gestruepp", (0.58, 0.50, 0.28))], out_dir)
+
+    # Roter Fels: kantiger, geschichteter Block (Sandstein), ca. 2,2 m
+    bm = bmesh.new()
+    ico(bm, 1.2, (0, 0, 0.55), 0, rng, squash=0.55, jitter=0.3)
+    ico(bm, 0.75, (0.3, 0.2, 1.15), 1, rng, squash=0.6, jitter=0.25)
+    export("fels_rot", bm, [("Sandstein", (0.66, 0.32, 0.18)), ("Sandstein_hell", (0.80, 0.50, 0.30))], out_dir)
 
 
 main()

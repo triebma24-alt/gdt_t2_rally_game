@@ -26,6 +26,17 @@ STAGES = {
         ],
         crests=[(560, 2.2, 14.0), (1330, 2.8, 16.0), (2050, 1.8, 12.0)],
     ),
+    # Wüste/Schotter: schneller, lange Geraden mit Sprungkuppen, wenige enge Kehren
+    "wueste_01": dict(
+        seed=29,
+        height_amp=9.0,
+        segments=[
+            ("G", 160), ("R", 40, 140), ("G", 220), ("L", 75, 55), ("G", 140), ("R", 110, 38),
+            ("G", 180), ("L", 35, 170), ("G", 240), ("R", 60, 75), ("L", 50, 95), ("G", 200),
+            ("R", 95, 40), ("G", 150), ("L", 45, 120), ("G", 230),
+        ],
+        crests=[(400, 2.6, 15.0), (760, 3.0, 14.0), (1180, 2.4, 13.0), (1700, 3.2, 16.0), (2120, 2.2, 13.0)],
+    ),
 }
 
 STEP = 2.0          # Abtastung der Rohlinie in Metern (waagerechter Abstand, exakt gleichmäßig)

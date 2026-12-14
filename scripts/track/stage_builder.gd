@@ -38,6 +38,11 @@ signal gate_entered(index: int, body: Node3D)
 @export var tree_count := 4500
 @export_file("*.glb") var rock_model := ""
 @export var rock_count := 120
+## Kollisionsradius eines Felsens bei Größe 1 (m) – an das Fels-Modell anpassen.
+@export var rock_radius := 0.75
+## Bodendecker (z. B. trockene Büsche): ohne Kollision, man fährt hindurch.
+@export_file("*.glb") var shrub_models: PackedStringArray = []
+@export var shrub_count := 0
 @export_file("*.glb") var fence_model := ""
 ## Zäune an Kurven mit kleinerem Radius als diesem Wert (m).
 @export var fence_radius := 75.0
@@ -80,6 +85,7 @@ func build() -> void:
 	_build_fences()
 	_scatter_trees()
 	_scatter_rocks()
+	_scatter_shrubs()
 	print("Etappe '%s' gebaut: %.0f m, %d Tore, %d ms" % [stage_title, length, gate_offsets.size(), Time.get_ticks_msec() - t0])
 
 
@@ -486,11 +492,48 @@ func _scatter_rocks() -> void:
 		xforms.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), p))
 		var cs := CollisionShape3D.new()
 		var sph := SphereShape3D.new()
-		sph.radius = 0.75 * s
+		sph.radius = rock_radius * s
 		cs.shape = sph
 		cs.position = p + Vector3.UP * 0.3 * s
 		body.add_child(cs)
 	_multimesh("FelsenMulti", mesh, xforms)
+
+
+func _scatter_shrubs() -> void:
+	if shrub_models.is_empty() or shrub_count <= 0:
+		return
+	var meshes: Array[Mesh] = []
+	for p in shrub_models:
+		var m := Toon.first_mesh(p)
+		if m:
+			meshes.append(Toon.toon_mesh(m, 0.02))
+	if meshes.is_empty():
+		return
+	var lists: Array = []
+	for m in meshes:
+		lists.append([] as Array[Transform3D])
+	var w := (_nx - 1) * terrain_cell
+	var d := (_nz - 1) * terrain_cell
+	var keep_out := road_width * 0.5 + shoulder_width + 1.0
+	var placed := 0
+	var tries := 0
+	while placed < shrub_count and tries < shrub_count * 4:
+		tries += 1
+		var x := _grid_origin.x + _rng.randf() * w
+		var z := _grid_origin.y + _rng.randf() * d
+		var rd := road_distance(x, z)
+		if rd < keep_out + terrain_cell:
+			var cp := curve.get_closest_point(Vector3(x, 0.0, z))
+			rd = Vector2(x - cp.x, z - cp.z).length()
+		if rd < keep_out:
+			continue
+		var kind := _rng.randi() % meshes.size()
+		var s := _rng.randf_range(0.7, 1.4)
+		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.2), s))
+		lists[kind].append(Transform3D(basis, Vector3(x, terrain_height(x, z) - 0.1, z)))
+		placed += 1
+	for k in meshes.size():
+		_multimesh("Bodendecker_%d" % k, meshes[k], lists[k])
 
 
 func _multimesh(node_name: String, mesh: Mesh, xforms: Array[Transform3D]) -> void:

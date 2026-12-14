@@ -17,6 +17,8 @@ static var volume_engine := DEFAULT_VOLUME
 static var volume_effects := DEFAULT_VOLUME
 ## Zuletzt gewähltes Fahrzeug (CarStats.id) und Lackierung (Index in CarStats.liveries).
 static var selected_car := ""
+## Zuletzt gewählte Etappe (StageCatalog-id, ADR 0012).
+static var selected_stage := ""
 ## Bestzeit-Geist im Rennen anzeigen (ADR 0009).
 static var ghost_enabled := true
 ## Pace Notes im HUD anzeigen (ADR 0010).
@@ -41,6 +43,7 @@ static func load_settings() -> void:
 	_reset_volumes()
 	selected_car = ""
 	selected_livery = 0
+	selected_stage = ""
 	InputSetup.apply_defaults()
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
@@ -57,6 +60,7 @@ static func load_settings() -> void:
 	selected_car = str(cfg.get_value("auswahl", "auto", ""))
 	var liv = cfg.get_value("auswahl", "lackierung", 0)
 	selected_livery = liv if liv is int else 0
+	selected_stage = str(cfg.get_value("auswahl", "etappe", ""))
 	_validate_selection()
 	for action in InputSetup.DEFAULTS:
 		var keys = cfg.get_value("tasten", action, null)
@@ -110,6 +114,7 @@ static func save_settings() -> void:
 	cfg.set_value("geist", "anzeigen", ghost_enabled)
 	cfg.set_value("auswahl", "auto", selected_car)
 	cfg.set_value("auswahl", "lackierung", selected_livery)
+	cfg.set_value("auswahl", "etappe", selected_stage)
 	for action in InputSetup.DEFAULTS:
 		cfg.set_value("tasten", action, InputSetup.get_keys(action))
 	var err := cfg.save(path)
@@ -132,7 +137,22 @@ static func selected_stats() -> CarStats:
 
 
 ## Unbekanntes Auto -> erstes Auto des Katalogs; Lackierung in den gültigen Bereich.
+## Etappe wählen (unbekannte id -> erste Etappe) und speichern.
+static func select_stage(stage_id: String) -> void:
+	selected_stage = stage_id
+	_validate_selection()
+	save_settings()
+
+
+static func selected_stage_info() -> Dictionary:
+	load_once()
+	_validate_selection()
+	return StageCatalog.by_id(selected_stage)
+
+
 static func _validate_selection() -> void:
+	if StageCatalog.index_of(selected_stage) < 0:
+		selected_stage = StageCatalog.default_id()
 	var stats := CarCatalog.by_id(selected_car)
 	if stats == null:
 		selected_car = CarCatalog.default_id()
