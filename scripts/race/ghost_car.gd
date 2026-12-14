@@ -2,7 +2,7 @@ class_name GhostCar
 extends Node3D
 ## Halbtransparentes Geisterfahrzeug (ADR 0009): spielt `GhostData` zur Fahrzeit ab.
 ## Reine Darstellung ohne Physik-Körper – keine Kollision mit dem Spieler, kein Schatten.
-## In der Nähe des Spielers wird es durchsichtiger, damit es nicht die Sicht verdeckt.
+## In der Nähe des Spielers und der Kamera wird es durchsichtiger, damit es nicht die Sicht verdeckt.
 
 const COLOR := Color(0.35, 0.7, 1.0)
 const ALPHA_FAR := 0.48
@@ -70,6 +70,10 @@ func _process(_delta: float) -> void:
 		return
 	var d := global_position.distance_to(player.global_position)
 	var a := lerpf(ALPHA_NEAR, ALPHA_FAR, clampf((d - 3.0) / 8.0, 0.0, 1.0))
+	# Direkt vor der Kamera (Geist hinter dem Spieler) fast unsichtbar, sonst verdeckt er das Bild
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		a *= clampf((global_position.distance_to(cam.global_position) - 2.5) / 5.0, 0.15, 1.0)
 	_material.albedo_color.a = a
 	_label.modulate.a = clampf(a * 2.0, 0.0, 1.0)
 	_label.outline_modulate.a = _label.modulate.a
