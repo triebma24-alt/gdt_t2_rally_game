@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "godot-mcp-toolkit": {
+      "command": "D:\\Claude\\THG\\claude-projekt\\nodejs\\npx.cmd",
+      "args": ["-y", "@npgamedev/godot-mcp-server@1.1.2"],
+      "env": {
+        "PATH": "D:\\Claude\\THG\\claude-projekt\\nodejs;${PATH}",
+        "GODOT_MCP_CONFIG_VERSION": "1",
+        "npm_config_prefer_offline": "true"
+      }
+    }
+  }
+}

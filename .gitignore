@@ -1,0 +1,25 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Export-Ausgaben (werden lokal gebaut, nicht versioniert)
+/build/
+*.pck
+*.exe
+*.x86_64
+
+# Blender-Zwischenstände (Quelle sind die Python-Skripte in tools/blender/)
+*.blend1
+*.blend@
+
+# Referenzbilder des Vorbilds (fremdes Urheberrecht – nur lokal zur Orientierung)
+/Bilder Anfang/
+
+# Betriebssystem / Editoren
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+
+# LibreOffice-Sperrdateien
+.~lock.*#
