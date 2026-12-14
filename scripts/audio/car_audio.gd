@@ -45,8 +45,8 @@ func _generator_player(node_name: String, bus: String) -> AudioStreamPlayer:
 	p.name = node_name
 	p.stream = gen
 	p.bus = bus
+	p.autoplay = true  # startet, sobald der Knoten im Szenenbaum ist
 	add_child(p)
-	p.play()
 	return p
 
 
