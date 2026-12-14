@@ -1,0 +1,93 @@
+class_name MainMenu
+extends Control
+## Start-/Hauptmenü: Etappe starten, Einstellungen, Beenden.
+
+const RACE_SCENE := "res://scenes/race.tscn"
+
+var _settings: SettingsMenu
+var _menu: Control
+
+
+func _ready() -> void:
+	InputSetup.ensure()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	theme = UiStyle.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Hintergrund: warmer Herbst-Verlauf
+	var bg := TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.16, 0.20, 0.30))
+	grad.set_color(1, Color(0.80, 0.46, 0.18))
+	grad.add_point(0.62, Color(0.55, 0.36, 0.26))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	tex.width = 16
+	tex.height = 256
+	bg.texture = tex
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	_menu = VBoxContainer.new()
+	_menu.add_theme_constant_override("separation", 20)
+	add_child(_menu)
+	_menu.anchor_left = 0.5
+	_menu.anchor_right = 0.5
+	_menu.anchor_top = 0.5
+	_menu.anchor_bottom = 0.5
+	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+	var title := UiStyle.label("Rallye Spiel", 110)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_menu.add_child(title)
+	var sub := UiStyle.label("Herbstwald – Etappe 1 · Einzeletappe auf Zeit", 28, UiStyle.TEXT_DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_menu.add_child(sub)
+	_menu.add_child(Control.new())
+
+	for entry in [["Etappe starten", _start_race], ["Einstellungen", _open_settings], ["Beenden", _quit]]:
+		var b := Button.new()
+		b.name = entry[0].replace(" ", "")
+		b.text = entry[0]
+		b.custom_minimum_size = Vector2(460, 70)
+		b.add_theme_font_size_override("font_size", 34)
+		b.pressed.connect(entry[1])
+		_menu.add_child(b)
+
+	var footer := UiStyle.label("Arbeitstitel · Version %s" % ProjectSettings.get_setting("application/config/version", "0.0"), 18, Color(1, 1, 1, 0.6))
+	add_child(footer)
+	footer.anchor_left = 0.0
+	footer.anchor_top = 1.0
+	footer.anchor_bottom = 1.0
+	footer.offset_left = 28
+	footer.offset_top = -44
+
+	_settings = SettingsMenu.new()
+	_settings.name = "EinstellungsMenue"
+	_settings.closed.connect(_on_settings_closed)
+	add_child(_settings)
+
+	(_menu.find_child("Etappestarten", false, false) as Button).grab_focus()
+
+
+func _start_race() -> void:
+	get_tree().change_scene_to_file(RACE_SCENE)
+
+
+func _open_settings() -> void:
+	_menu.visible = false
+	_settings.open()
+
+
+func _on_settings_closed() -> void:
+	_menu.visible = true
+	(_menu.find_child("Einstellungen", false, false) as Button).grab_focus()
+
+
+func _quit() -> void:
+	get_tree().quit()

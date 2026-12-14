@@ -64,7 +64,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.resume_pressed.connect(_toggle_pause)
 	hud.restart_pressed.connect(restart)
-	hud.quit_pressed.connect(func(): get_tree().quit())
+	hud.quit_pressed.connect(to_main_menu)
 
 	_load_best()
 	hud.set_best(best_time)
@@ -115,6 +115,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if hud.is_settings_open():
+		return
 	if event.is_action_pressed("pause"):
 		_toggle_pause()
 	elif get_tree().paused:
@@ -146,6 +148,12 @@ func reset_car() -> void:
 	hud.show_message("+%d s" % roundi(reset_penalty), "Zurückgesetzt", 1.0)
 
 
+func to_main_menu() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
 func restart() -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()
@@ -172,7 +180,7 @@ func _finish(t: float) -> void:
 	state = State.FINISHED
 	car.controls_enabled = false
 	splits.append(t)
-	var sub := "Enter: Neustart · Esc: Menü"
+	var sub := "%s: Neustart · %s: Menü" % [InputSetup.keys_text("neustart"), InputSetup.keys_text("pause")]
 	var title := "ZIEL  " + Hud.format_time(t)
 	if best_time <= 0.0 or t < best_time:
 		if best_time > 0.0:

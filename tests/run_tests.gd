@@ -5,8 +5,17 @@ extends Node
 var _failures := 0
 
 
+const TEST_SETTINGS := "user://test_settings.cfg"
+
+
 func _ready() -> void:
+	# Tests dürfen die echten Einstellungen des Spielers nie anfassen
+	Settings.path = TEST_SETTINGS
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
+	_test_settings()
+	await _test_ui()
 	await _run()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	print("TESTS: %s (%d Fehler)" % ["OK" if _failures == 0 else "FEHLGESCHLAGEN", _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -22,6 +31,115 @@ func check(cond: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+
+func _test_settings() -> void:
+	print("Einstellungen / Tastenbelegung")
+	InputSetup.ensure()
+	Settings.load_settings()
+	check(InputSetup.get_keys("gas") == [KEY_W, KEY_UP], "Standard: Gas = W / ↑ (ohne Datei)")
+	check(Settings.show_help, "Standard: Bedienungshilfe eingeblendet")
+	check(InputSetup.keys_text("handbremse") == "Leertaste", "Anzeigename Leertaste")
+	check(InputSetup.get_keys("pause") == [KEY_ESCAPE], "Pause fest auf Esc")
+
+	# Ändern auf freie Taste
+	var r := Settings.assign_key("gas", 0, KEY_I)
+	check(r.ok and InputSetup.get_keys("gas")[0] == KEY_I, "Gas Taste 1 -> I")
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_I
+	check(InputMap.event_is_action(ev, "gas"), "InputMap reagiert auf neue Taste")
+	ev.physical_keycode = KEY_W
+	check(not InputMap.event_is_action(ev, "gas"), "alte Taste W ist nicht mehr Gas")
+
+	# Konflikt: D (rechts) auf Handbremse -> Tausch, keine Doppelbelegung
+	r = Settings.assign_key("handbremse", 0, KEY_D)
+	check(r.ok and "getauscht" in r.message, "Konflikt wird gemeldet (%s)" % r.message)
+	check(InputSetup.get_keys("handbremse")[0] == KEY_D, "Handbremse = D")
+	check(InputSetup.get_keys("rechts")[0] == KEY_SPACE, "Rechts erhält die alte Handbremstaste")
+	check(Settings.find_conflict(KEY_D, "handbremse", 0) == "", "D nur noch einmal belegt")
+
+	# Gleiche Aktion, anderer Platz -> Plätze tauschen
+	r = Settings.assign_key("links", 1, KEY_A)
+	check(InputSetup.get_keys("links") == [KEY_LEFT, KEY_A], "Plätze innerhalb einer Aktion getauscht")
+
+	# Esc ist reserviert; letzte Taste nicht wegnehmbar
+	r = Settings.assign_key("kamera", 0, KEY_ESCAPE)
+	check(not r.ok and InputSetup.get_keys("kamera")[0] == KEY_C, "Esc kann nicht belegt werden")
+	r = Settings.assign_key("handbremse", 1, KEY_C)
+	check(not r.ok and InputSetup.get_keys("kamera")[0] == KEY_C, "einzige Taste einer Aktion wird nicht gestohlen")
+	r = Settings.clear_key("kamera", 0)
+	check(not r.ok, "letzte Taste einer Aktion kann nicht geleert werden")
+	r = Settings.clear_key("gas", 1)
+	check(r.ok and InputSetup.get_keys("gas") == [KEY_I, KEY_NONE], "zweiten Platz leeren")
+
+	# Speichern -> InputMap zurücksetzen -> Laden stellt die Belegung wieder her
+	Settings.show_help = false
+	Settings.save_settings()
+	check(FileAccess.file_exists(TEST_SETTINGS), "Einstellungsdatei geschrieben")
+	InputSetup.apply_defaults()
+	Settings.show_help = true
+	Settings.load_settings()
+	check(InputSetup.get_keys("gas") == [KEY_I, KEY_NONE], "Gas nach Laden = I")
+	check(InputSetup.get_keys("handbremse")[0] == KEY_D and InputSetup.get_keys("rechts")[0] == KEY_SPACE, "Tausch nach Laden erhalten")
+	check(not Settings.show_help, "Sichtbarkeit der Hilfe gespeichert")
+
+	# Kaputte/doppelte Datei wird bereinigt
+	var cfg := ConfigFile.new()
+	cfg.load(TEST_SETTINGS)
+	cfg.set_value("tasten", "kamera", [KEY_I, KEY_NONE])  # I ist schon Gas
+	cfg.set_value("tasten", "zuruecksetzen", "unsinn")
+	cfg.save(TEST_SETTINGS)
+	Settings.load_settings()
+	check(Settings.find_conflict(KEY_I, "gas", 0) == "", "Doppelbelegung aus Datei bereinigt")
+	check(InputSetup.get_keys("zuruecksetzen")[0] == KEY_R, "ungültiger Eintrag -> Standard")
+
+	# Standard wiederherstellen
+	Settings.reset_defaults()
+	check(InputSetup.get_keys("gas") == [KEY_W, KEY_UP] and InputSetup.get_keys("rechts") == [KEY_D, KEY_RIGHT], "Standard wiederhergestellt")
+	check(Settings.show_help, "Hilfe nach Standard eingeblendet")
+	Settings.load_settings()
+	check(InputSetup.get_keys("handbremse")[0] == KEY_SPACE, "Standard auch gespeichert")
+
+
+func _test_ui() -> void:
+	print("HUD-Seitenleiste / Einstellungsmenü")
+	var hud := Hud.new()
+	add_child(hud)
+	await frames(1)
+	check(hud.is_help_visible(), "Seitenleiste standardmäßig sichtbar")
+	check(hud.help_row_text(0) == "W / ↑", "Seitenleiste zeigt Gas-Tasten (%s)" % hud.help_row_text(0))
+	Settings.assign_key("gas", 0, KEY_I)
+	hud.refresh_controls()
+	check(hud.help_row_text(0).begins_with("I"), "Umbelegung erscheint in der Seitenleiste (%s)" % hud.help_row_text(0))
+	var toggle := InputEventAction.new()
+	toggle.action = "hilfe"
+	toggle.pressed = true
+	Input.parse_input_event(toggle)
+	await frames(2)
+	check(not hud.is_help_visible(), "Hilfe-Taste blendet die Seitenleiste aus")
+	Settings.load_settings()
+	check(not Settings.show_help, "ausgeblendeter Zustand gespeichert")
+	hud.set_help_visible(true)
+	check(hud.is_help_visible(), "wieder einblendbar")
+
+	# Einstellungsmenü: Taste per Tastendruck belegen
+	var menu := SettingsMenu.new()
+	add_child(menu)
+	menu.open()
+	(menu.find_child("Taste_kamera_0", true, false) as Button).pressed.emit()
+	check(menu.is_listening(), "Menü wartet auf Tastendruck")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_V
+	key.pressed = true
+	Input.parse_input_event(key)
+	await frames(2)
+	check(not menu.is_listening() and InputSetup.get_keys("kamera")[0] == KEY_V, "Kamera per Tastendruck auf V gelegt")
+	check((menu.find_child("Taste_kamera_0", true, false) as Button).text == "V", "Button zeigt neue Taste")
+	(menu.find_child("Standard", true, false) as Button).pressed.emit()
+	check(InputSetup.get_keys("kamera")[0] == KEY_C and InputSetup.get_keys("gas")[0] == KEY_W, "Button „Standard wiederherstellen“")
+	menu.queue_free()
+	hud.queue_free()
+	await frames(1)
 
 
 func _run() -> void:

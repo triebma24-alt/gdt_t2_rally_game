@@ -1,10 +1,24 @@
 class_name Hud
 extends CanvasLayer
-## Renn-HUD (deutsch): Zeit, Bestzeit, Zwischenzeiten, Tacho, Countdown, Pausenmenü.
+## Renn-HUD (deutsch): Zeit, Bestzeit, Zwischenzeiten, Tacho, Countdown, Bedienungshilfe
+## (Seitenleiste, Tasten live aus der InputMap), Pausenmenü mit Einstellungen.
 
 signal resume_pressed
 signal restart_pressed
 signal quit_pressed
+
+## Zeilen der Bedienungshilfe: [Beschriftung, Aktionen (Tasten werden live gelesen)].
+const HELP_ROWS := [
+	["Gas", ["gas"]],
+	["Bremse / Rückwärts", ["bremse"]],
+	["Lenken links", ["links"]],
+	["Lenken rechts", ["rechts"]],
+	["Handbremse", ["handbremse"]],
+	["Kamera (Verfolger/Cockpit)", ["kamera"]],
+	["Zurücksetzen (+3 s)", ["zuruecksetzen"]],
+	["Pause / Menü", ["pause"]],
+	["Hilfe ein/aus", ["hilfe"]],
+]
 
 var _time: Label
 var _best: Label
@@ -16,6 +30,11 @@ var _gear: Label
 var _surface: Label
 var _progress: ProgressBar
 var _pause: Control
+var _pause_box: Control
+var _settings: SettingsMenu
+var _help_panel: PanelContainer
+var _help_keys := {}        # Zeilenindex -> Label
+var _help_hidden_hint: Label
 var _center_timer := 0.0
 
 
@@ -48,10 +67,44 @@ func _ready() -> void:
 	add_child(_progress)
 	_anchor(_progress, Vector2(0.5, 0.0), Rect2(-300, 24, 600, 14))
 
-	var hint := _label(self, "W/S Gas/Bremse · A/D Lenken · Leertaste Handbremse · C Kamera (Cockpit: Maus = Umsehen) · R Zurücksetzen (+3 s) · Esc Pause", 18, Vector2.ZERO, Color(1, 1, 1, 0.75))
-	_anchor(hint, Vector2(0.0, 1.0), Rect2(28, -48, 1400, 30))
-
+	_build_help_panel()
 	_build_pause_menu()
+	InputSetup.ensure()
+	refresh_controls()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("hilfe") and not _pause.visible:
+		set_help_visible(not Settings.show_help)
+		Settings.save_settings()
+		get_viewport().set_input_as_handled()
+
+
+## Seitenleiste ein-/ausblenden (Zustand liegt in Settings.show_help).
+func set_help_visible(v: bool) -> void:
+	Settings.show_help = v
+	refresh_controls()
+
+
+func is_help_visible() -> bool:
+	return _help_panel.visible
+
+
+## Tasten der Seitenleiste neu aus der InputMap lesen (nach Umbelegung).
+func refresh_controls() -> void:
+	for i in HELP_ROWS.size():
+		var parts: PackedStringArray = []
+		for action in HELP_ROWS[i][1]:
+			parts.append(InputSetup.keys_text(action))
+		(_help_keys[i] as Label).text = " · ".join(parts)
+	_help_panel.visible = Settings.show_help
+	_help_hidden_hint.visible = not Settings.show_help
+	_help_hidden_hint.text = "%s: Bedienungshilfe" % InputSetup.keys_text("hilfe")
+
+
+## Text einer Hilfe-Zeile (für Tests).
+func help_row_text(index: int) -> String:
+	return (_help_keys[index] as Label).text
 
 
 func _process(delta: float) -> void:
@@ -93,8 +146,26 @@ func show_message(text: String, sub := "", duration := 1.5) -> void:
 
 func show_pause(v: bool) -> void:
 	_pause.visible = v
+	_pause_box.visible = true
+	if _settings.visible:
+		_settings.close()
 	if v:
 		(_pause.find_child("Weiter", true, false) as Button).grab_focus()
+
+
+func is_settings_open() -> bool:
+	return _settings.visible
+
+
+func open_settings() -> void:
+	_pause_box.visible = false
+	_settings.open()
+
+
+func _on_settings_closed() -> void:
+	refresh_controls()
+	_pause_box.visible = true
+	(_pause.find_child("Einstellungen", true, false) as Button).grab_focus()
 
 
 static func format_time(seconds: float) -> String:
@@ -147,24 +218,72 @@ func _label(parent: Node, text: String, size: int, pos: Vector2, color := Color.
 	return l
 
 
+func _build_help_panel() -> void:
+	_help_panel = PanelContainer.new()
+	_help_panel.name = "Bedienungshilfe"
+	_help_panel.add_theme_stylebox_override("panel", UiStyle.panel_box(0.5, 10, 16))
+	_help_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_help_panel)
+	# rechts, vertikal mittig – zwischen Fortschrittsbalken (oben) und Tacho (unten rechts)
+	_help_panel.anchor_left = 1.0
+	_help_panel.anchor_right = 1.0
+	_help_panel.anchor_top = 0.5
+	_help_panel.anchor_bottom = 0.5
+	_help_panel.offset_left = -28
+	_help_panel.offset_right = -28
+	_help_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_help_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_help_panel.custom_minimum_size = Vector2(360, 0)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	_help_panel.add_child(col)
+	col.add_child(UiStyle.label("Steuerung", 22, UiStyle.ACCENT))
+	for i in HELP_ROWS.size():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var name_l := UiStyle.label(HELP_ROWS[i][0], 17, UiStyle.TEXT_DIM)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_l)
+		var key_l := UiStyle.label("", 18)
+		key_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(key_l)
+		_help_keys[i] = key_l
+		col.add_child(row)
+	col.add_child(UiStyle.label("Cockpit: Maus = Umsehen", 16, UiStyle.TEXT_DIM))
+
+	_help_hidden_hint = UiStyle.label("", 16, Color(1, 1, 1, 0.6))
+	_help_hidden_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_help_hidden_hint)
+	_anchor(_help_hidden_hint, Vector2(1.0, 0.5), Rect2(-428, -14, 400, 28))
+
+
 func _build_pause_menu() -> void:
 	_pause = ColorRect.new()
 	(_pause as ColorRect).color = Color(0, 0, 0, 0.55)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause.theme = UiStyle.theme()
 	_pause.visible = false
 	add_child(_pause)
 	var box := VBoxContainer.new()
+	_pause_box = box
 	box.add_theme_constant_override("separation", 18)
 	_pause.add_child(box)
-	_anchor(box, Vector2(0.5, 0.5), Rect2(-180, -170, 360, 340))
+	_anchor(box, Vector2(0.5, 0.5), Rect2(-200, -230, 400, 460))
 	var title := _label(box, "Pause", 64, Vector2.ZERO)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for entry in [["Weiter", resume_pressed], ["Neustart", restart_pressed], ["Beenden", quit_pressed]]:
+	for entry in [["Weiter", resume_pressed], ["Neustart", restart_pressed], ["Einstellungen", null], ["Hauptmenü", quit_pressed]]:
 		var b := Button.new()
 		b.name = entry[0]
 		b.text = entry[0]
-		b.custom_minimum_size = Vector2(360, 64)
+		b.custom_minimum_size = Vector2(400, 64)
 		b.add_theme_font_size_override("font_size", 32)
-		var sig: Signal = entry[1]
-		b.pressed.connect(func(): sig.emit())
+		if entry[1] == null:
+			b.pressed.connect(open_settings)
+		else:
+			var sig: Signal = entry[1]
+			b.pressed.connect(func(): sig.emit())
 		box.add_child(b)
+	_settings = SettingsMenu.new()
+	_settings.name = "EinstellungsMenue"
+	_settings.closed.connect(_on_settings_closed)
+	_pause.add_child(_settings)
