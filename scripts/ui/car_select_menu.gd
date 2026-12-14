@@ -118,10 +118,7 @@ func _ready() -> void:
 	_livery_name = UiStyle.label("", 24)
 	col.add_child(_livery_name)
 	col.add_child(Control.new())
-	_ghost_toggle = CheckButton.new()
-	_ghost_toggle.name = "GeistSchalterAuswahl"
-	_ghost_toggle.text = "Bestzeit-Geist mitfahren lassen"
-	_ghost_toggle.add_theme_font_size_override("font_size", 24)
+	_ghost_toggle = UiStyle.switch("GeistSchalterAuswahl", "Bestzeit-Geist mitfahren lassen")
 	_ghost_toggle.toggled.connect(func(on: bool):
 		Settings.ghost_enabled = on
 		Settings.save_settings())
@@ -208,7 +205,7 @@ func open() -> void:
 	var stats := Settings.selected_stats()
 	car_index = maxi(CarCatalog.index_of(stats.id), 0)
 	livery_index = Settings.selected_livery
-	_ghost_toggle.set_pressed_no_signal(Settings.ghost_enabled)
+	UiStyle.set_switch(_ghost_toggle, Settings.ghost_enabled)
 	_refresh()
 	visible = true
 	_start.grab_focus()

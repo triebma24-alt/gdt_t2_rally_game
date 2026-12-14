@@ -356,9 +356,9 @@ func _test_ghost() -> void:
 	add_child(menu)
 	menu.open()
 	var sw := menu.find_child("GeistSchalter", true, false) as CheckButton
-	check(sw.button_pressed, "Einstellungsmenü zeigt Geist-Schalter (an)")
+	check(sw.button_pressed and sw.text.ends_with("An"), "Einstellungsmenü zeigt Geist-Schalter (An)")
 	sw.button_pressed = false
-	check(not Settings.ghost_enabled, "Schalter im Einstellungsmenü schaltet aus")
+	check(not Settings.ghost_enabled and sw.text.ends_with("Aus"), "Schalter im Einstellungsmenü schaltet aus (Text: Aus)")
 	Settings.reset_defaults()
 	check(Settings.ghost_enabled, "Standard: Geist an")
 	menu.queue_free()

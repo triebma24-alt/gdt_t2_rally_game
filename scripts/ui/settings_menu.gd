@@ -73,16 +73,10 @@ func _ready() -> void:
 	col.add_child(UiStyle.label("Klick auf eine Taste und dann die neue Taste drücken · Rechtsklick leert den Platz · Esc bricht ab", 18, UiStyle.TEXT_DIM))
 
 	col.add_child(UiStyle.label("Anzeige", 28, UiStyle.ACCENT))
-	_help_toggle = CheckButton.new()
-	_help_toggle.name = "HilfeSchalter"
-	_help_toggle.text = "Bedienungshilfe (Seitenleiste) im Rennen anzeigen"
-	_help_toggle.add_theme_font_size_override("font_size", 24)
+	_help_toggle = UiStyle.switch("HilfeSchalter", "Bedienungshilfe (Seitenleiste) im Rennen")
 	_help_toggle.toggled.connect(_on_help_toggled)
 	col.add_child(_help_toggle)
-	_ghost_toggle = CheckButton.new()
-	_ghost_toggle.name = "GeistSchalter"
-	_ghost_toggle.text = "Bestzeit-Geist im Rennen anzeigen"
-	_ghost_toggle.add_theme_font_size_override("font_size", 24)
+	_ghost_toggle = UiStyle.switch("GeistSchalter", "Bestzeit-Geist im Rennen")
 	_ghost_toggle.toggled.connect(_on_ghost_toggled)
 	col.add_child(_ghost_toggle)
 
@@ -132,8 +126,8 @@ func _refresh() -> void:
 		for slot in InputSetup.SLOTS:
 			var b: Button = _buttons["%s:%d" % [action, slot]]
 			b.text = InputSetup.key_name(keys[slot])
-	_help_toggle.set_pressed_no_signal(Settings.show_help)
-	_ghost_toggle.set_pressed_no_signal(Settings.ghost_enabled)
+	UiStyle.set_switch(_help_toggle, Settings.show_help)
+	UiStyle.set_switch(_ghost_toggle, Settings.ghost_enabled)
 
 
 func _start_listen(action: String, slot: int) -> void:

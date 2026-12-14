@@ -67,6 +67,30 @@ static func theme() -> Theme:
 	return t
 
 
+## Ein/Aus-Schalter, dessen Text den Zustand nennt („…: An“ in Akzentfarbe / „…: Aus“).
+static func switch(node_name: String, text: String) -> CheckButton:
+	var cb := CheckButton.new()
+	cb.name = node_name
+	cb.set_meta("basis", text)
+	cb.add_theme_font_size_override("font_size", 24)
+	cb.toggled.connect(func(on: bool): _switch_text(cb, on))
+	_switch_text(cb, false)
+	return cb
+
+
+## Zustand setzen, ohne `toggled` auszulösen (Text wird mit aktualisiert).
+static func set_switch(cb: CheckButton, on: bool) -> void:
+	cb.set_pressed_no_signal(on)
+	_switch_text(cb, on)
+
+
+static func _switch_text(cb: CheckButton, on: bool) -> void:
+	cb.text = "%s:  %s" % [cb.get_meta("basis"), "An" if on else "Aus"]
+	var c := ACCENT if on else Color(0.75, 0.75, 0.75)
+	for k in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color"]:
+		cb.add_theme_color_override(k, c)
+
+
 static func _button_box(bg: Color, border: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
