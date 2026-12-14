@@ -155,6 +155,8 @@ func _input(event: InputEvent) -> void:
 		if key == KEY_NONE:
 			key = (event as InputEventKey).keycode
 		get_viewport().set_input_as_handled()
+		if key == KEY_NONE:
+			return  # Ereignis ohne Tastencode (z. B. reine Texteingabe) -> weiter warten
 		var action := _listen_action
 		var slot := _listen_slot
 		_listen_action = ""

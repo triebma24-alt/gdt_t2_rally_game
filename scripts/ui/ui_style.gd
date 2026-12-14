@@ -60,6 +60,9 @@ static func theme() -> Theme:
 		t.set_color("font_focus_color", cls, Color.WHITE)
 		t.set_color("font_outline_color", cls, Color(0, 0, 0, 0.8))
 		t.set_constant("outline_size", cls, 3)
+	# Schalter: eingeschaltet nicht die ganze Zeile einfärben
+	t.set_stylebox("pressed", "CheckButton", normal)
+	t.set_stylebox("hover_pressed", "CheckButton", hover)
 	_theme = t
 	return t
 

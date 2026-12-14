@@ -13,7 +13,7 @@ config_version=5
 config/name="Rallye Spiel"
 config/description="Offline-Arcade-Rally in stilisiertem Low-Poly-3D (inspiriert von Hardpack Rally)."
 config/version="0.0.1"
-run/main_scene="res://scenes/race.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]

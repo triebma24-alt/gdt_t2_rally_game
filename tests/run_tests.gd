@@ -67,6 +67,8 @@ func _test_settings() -> void:
 	check(not r.ok and InputSetup.get_keys("kamera")[0] == KEY_C, "Esc kann nicht belegt werden")
 	r = Settings.assign_key("handbremse", 1, KEY_C)
 	check(not r.ok and InputSetup.get_keys("kamera")[0] == KEY_C, "einzige Taste einer Aktion wird nicht gestohlen")
+	r = Settings.assign_key("kamera", 0, KEY_NONE)
+	check(not r.ok and InputSetup.get_keys("kamera")[0] == KEY_C, "leere Taste (ohne Code) wird abgelehnt")
 	r = Settings.clear_key("kamera", 0)
 	check(not r.ok, "letzte Taste einer Aktion kann nicht geleert werden")
 	r = Settings.clear_key("gas", 1)
@@ -88,10 +90,12 @@ func _test_settings() -> void:
 	cfg.load(TEST_SETTINGS)
 	cfg.set_value("tasten", "kamera", [KEY_I, KEY_NONE])  # I ist schon Gas
 	cfg.set_value("tasten", "zuruecksetzen", "unsinn")
+	cfg.set_value("tasten", "handbremse", [KEY_NONE, KEY_NONE])
 	cfg.save(TEST_SETTINGS)
 	Settings.load_settings()
 	check(Settings.find_conflict(KEY_I, "gas", 0) == "", "Doppelbelegung aus Datei bereinigt")
 	check(InputSetup.get_keys("zuruecksetzen")[0] == KEY_R, "ungültiger Eintrag -> Standard")
+	check(InputSetup.get_keys("handbremse")[0] != KEY_NONE, "Aktion ohne Taste in Datei -> Standard")
 
 	# Standard wiederherstellen
 	Settings.reset_defaults()
@@ -131,6 +135,11 @@ func _test_ui() -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_V
 	key.pressed = true
+	var blank := InputEventKey.new()
+	blank.pressed = true
+	Input.parse_input_event(blank)
+	await frames(2)
+	check(menu.is_listening() and InputSetup.get_keys("kamera")[0] == KEY_C, "Tastendruck ohne Code wird ignoriert")
 	Input.parse_input_event(key)
 	await frames(2)
 	check(not menu.is_listening() and InputSetup.get_keys("kamera")[0] == KEY_V, "Kamera per Tastendruck auf V gelegt")

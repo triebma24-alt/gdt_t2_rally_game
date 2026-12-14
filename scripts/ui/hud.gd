@@ -59,7 +59,9 @@ func _ready() -> void:
 	_speed = _label(br, "0", 72, Vector2(20, 0))
 	_label(br, "km/h", 24, Vector2(200, 40))
 	_gear = _label(br, "1", 30, Vector2(22, 92))
-	_surface = _label(br, "", 22, Vector2(110, 98), Color(0.85, 0.85, 0.8))
+	_surface = _label(br, "", 22, Vector2(0, 98), Color(0.85, 0.85, 0.8))
+	_surface.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_surface.size = Vector2(278, 30)
 
 	_progress = ProgressBar.new()
 	_progress.show_percentage = false
@@ -233,23 +235,23 @@ func _build_help_panel() -> void:
 	_help_panel.offset_right = -28
 	_help_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_help_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_help_panel.custom_minimum_size = Vector2(360, 0)
+	_help_panel.custom_minimum_size = Vector2(390, 0)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	_help_panel.add_child(col)
-	col.add_child(UiStyle.label("Steuerung", 22, UiStyle.ACCENT))
+	col.add_child(UiStyle.label("Steuerung", 24, UiStyle.ACCENT))
 	for i in HELP_ROWS.size():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		var name_l := UiStyle.label(HELP_ROWS[i][0], 17, UiStyle.TEXT_DIM)
+		var name_l := UiStyle.label(HELP_ROWS[i][0], 19, UiStyle.TEXT_DIM)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_l)
-		var key_l := UiStyle.label("", 18)
+		var key_l := UiStyle.label("", 20)
 		key_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(key_l)
 		_help_keys[i] = key_l
 		col.add_child(row)
-	col.add_child(UiStyle.label("Cockpit: Maus = Umsehen", 16, UiStyle.TEXT_DIM))
+	col.add_child(UiStyle.label("Cockpit: Maus = Umsehen", 18, UiStyle.TEXT_DIM))
 
 	_help_hidden_hint = UiStyle.label("", 16, Color(1, 1, 1, 0.6))
 	_help_hidden_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

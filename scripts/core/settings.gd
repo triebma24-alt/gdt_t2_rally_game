@@ -30,7 +30,7 @@ static func load_settings() -> void:
 	show_help = bool(cfg.get_value("hud", "seitenleiste", true))
 	for action in InputSetup.DEFAULTS:
 		var keys = cfg.get_value("tasten", action, null)
-		if keys is Array and keys.size() == InputSetup.SLOTS:
+		if keys is Array and keys.size() == InputSetup.SLOTS and keys.any(func(k): return k is int and k != KEY_NONE):
 			InputSetup.set_keys(action, keys)
 	_resolve_duplicates()
 
@@ -71,6 +71,8 @@ static func find_conflict(key: int, except_action := "", except_slot := -1) -> S
 ## (die andere Aktion erhält die bisherige Taste dieses Platzes). Fest belegte Tasten (Esc)
 ## werden abgelehnt. Rückgabe: {ok: bool, message: String} für die Anzeige im Menü.
 static func assign_key(action: String, slot: int, key: int) -> Dictionary:
+	if key == KEY_NONE or not action in InputSetup.DEFAULTS or slot < 0 or slot >= InputSetup.SLOTS:
+		return {"ok": false, "message": "Ungültige Taste."}
 	var fixed := ""
 	for a in InputSetup.FIXED:
 		if key in InputSetup.FIXED[a]:
