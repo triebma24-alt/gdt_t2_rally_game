@@ -195,3 +195,50 @@ Rennen mit Seitenleiste, Pausenmenü, Umbelegung live.
 ### 2b.4 Stand
 Bedienbarkeit fertig. Vorschläge für danach: Auto-/Lackierungswahl, Bestzeit-Geist, Pace Notes im HUD,
 Staub + Motorsound, weitere Etappen.
+
+---
+
+## Sitzung 2c – 2026-12-14 – Fahrzeug- und Lackierungsauswahl
+
+### 2c.1 Auftrag
+> **USER:** Seitenleiste, Menüs und Tests passen. (1) Die vier Commits nach `origin/main` pushen.
+> (2) Fahrzeug- und Lackierungsauswahl vor dem Start: beide Autos (erweiterbar) mit kurzer Übersicht
+> der Fahreigenschaften, Lackierungen mit direkter Vorschau, Übernahme ins Rennen (nicht mehr fest in
+> `race.tscn`), Auswahl lokal speichern und mit eigener Test-Einstellungsdatei abdecken, Screenshot-
+> Prüfung 1920×1080, Doku.
+
+### 2c.2 Push
+`CMD:` `git push origin main` → `ab34d38..8952016 main -> main` (ohne Anmeldung)
+
+### 2c.3 Umsetzung
+**CLAUDE:** Entscheidungen in **ADR 0008**.
+- `CarStats` um `id`, `description`, Bewertungen (Tempo/Beschleunigung/Handling/Drift 1–5) und
+  `drive_name()` ergänzt; Werte für „Kompakt 1.6“ (3/3/5/4) und „Allrad Turbo“ (5/5/3/3).
+- `CarCatalog` als erweiterbare Fahrzeugliste; `Car.build_model()` für Rennen und Vorschau.
+- `Settings`: Abschnitt `[auswahl]` (auto, lackierung), `select_car()`, `selected_stats()`, Prüfung
+  ungültiger Werte; „Standard wiederherstellen“ (Steuerung) behält die Fahrzeugwahl.
+- `CarSelectMenu`: drehende 3D-Vorschau (eigene Welt), ◀/▶-Wechsel, Antrieb · Höchstgeschwindigkeit ·
+  Gewicht, Beschreibung, Bewertungsbalken, Lackierungsfelder; „Zurück“ / „Etappe starten“.
+- Hauptmenü: „Etappe starten“ öffnet die Auswahl; Untertitel zeigt die aktuelle Wahl.
+- `race.tscn` enthält kein Auto mehr – `Race` nutzt die gespeicherte Auswahl.
+
+### 2c.4 Prüfung
+`CMD:` `lsp_project_diagnostics` → 18 Skripte, 0 Fehler
+`CMD:` `run_tests.tscn` → **TESTS: OK, 91 Prüfungen** (neu u. a.: Standardwahl ohne Datei, Katalog-
+Vollständigkeit, Speichern/Laden, Begrenzung, unbekanntes Auto, kaputte Datei, Rennen übernimmt Auto +
+Lackfarbe, Menü zeigt/speichert Auswahl, Vorschau-Farbe, Start-Button).
+
+**CLAUDE:** Der Headless-Modus meldete bei jedem Tastennamen „Not supported by this display server“
+(Tastaturlayout-Abfrage, schon seit 2b) → im Headless-Modus übersprungen, Log jetzt sauber.
+`CMD:` Screenshots 1920×1080 (Auswahl Kompakt/Turbo, Rennen mit Turbo „Weiß-Rot“).
+Gefunden und behoben: Bei der gewählten Lackierung überdeckte der weiße Auswahlrahmen den
+Akzentstreifen (bei „Weiß-Rot“ unkenntlich) → Rahmen und Farbfeld getrennt, Auswahl orange markiert,
+Text „Gewählt: …“; Vorschau-Kamera näher gesetzt (erster Versuch zu nah → Mittelwert).
+Die Auswahl überdauerte den Spielneustart; die Test-Auswahl wurde danach in der echten
+`settings.cfg` wieder auf „Kompakt 1.6 / Feuerrot“ gesetzt.
+Beim Doku-Update brach das Ersetzungsskript an einer abweichenden `CLAUDE.md`-Zeile ab (nur ADR 0008
+committet) → Zeile geprüft, Rest nachgezogen.
+
+### 2c.5 Stand
+Fahrzeugauswahl fertig. Nächste Kandidaten: Bestzeit-Geist, Pace Notes im HUD, Staub + Motorsound,
+weitere Etappen, drittes Auto (Geländewagen).
