@@ -4,8 +4,8 @@ extends Node3D
 ## Reine Darstellung ohne Physik-Körper – keine Kollision mit dem Spieler, kein Schatten.
 ## In der Nähe des Spielers wird es durchsichtiger, damit es nicht die Sicht verdeckt.
 
-const COLOR := Color(0.62, 0.84, 1.0)
-const ALPHA_FAR := 0.42
+const COLOR := Color(0.35, 0.7, 1.0)
+const ALPHA_FAR := 0.48
 const ALPHA_NEAR := 0.1
 
 var data: GhostData
@@ -34,12 +34,13 @@ func setup(ghost: GhostData, stats: CarStats) -> void:
 	_label = Label3D.new()
 	_label.text = "Bestzeit  " + Hud.format_time(ghost.time)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.pixel_size = 0.004
-	_label.font_size = 72
-	_label.outline_size = 14
-	_label.modulate = Color(COLOR, 0.9)
-	_label.no_depth_test = false
-	_label.position = Vector3(0, 1.7, 0)
+	_label.fixed_size = true  # gleich groß lesbar, egal wie weit voraus
+	_label.pixel_size = 0.0011
+	_label.font_size = 30
+	_label.outline_size = 10
+	_label.outline_modulate = Color(0.02, 0.08, 0.2)
+	_label.modulate = Color(0.75, 0.9, 1.0)
+	_label.position = Vector3(0, 1.8, 0)
 	add_child(_label)
 	set_time(0.0)
 
@@ -70,7 +71,8 @@ func _process(_delta: float) -> void:
 	var d := global_position.distance_to(player.global_position)
 	var a := lerpf(ALPHA_NEAR, ALPHA_FAR, clampf((d - 3.0) / 8.0, 0.0, 1.0))
 	_material.albedo_color.a = a
-	_label.modulate.a = a * 2.0
+	_label.modulate.a = clampf(a * 2.0, 0.0, 1.0)
+	_label.outline_modulate.a = _label.modulate.a
 
 
 ## Für Tests: Material des Geists.
