@@ -528,19 +528,23 @@ func _test_stage_layout(stage_id: String) -> void:
 	await frames(2)
 	var st := race.stage
 	var worst_ground := 0.0
+	var worst_ground_at := 0.0
 	var worst_lat := 0.0
 	var off := 0.0
 	while off < st.length:
 		var xf := st.transform_at(off)
 		var p := st.to_local(xf.origin)
-		worst_ground = maxf(worst_ground, absf(st.terrain_height(p.x, p.z) - p.y))
+		var gd := absf(st.terrain_height(p.x, p.z) - p.y)
+		if gd > worst_ground:
+			worst_ground = gd
+			worst_ground_at = off
 		# Querneigung der Fahrbahn: Gelände links/rechts am Fahrbahnrand
 		var side := xf.basis.x * (st.road_width * 0.5)
 		var l := st.to_local(xf.origin - side)
 		var r := st.to_local(xf.origin + side)
 		worst_lat = maxf(worst_lat, absf(st.terrain_height(l.x, l.z) - st.terrain_height(r.x, r.z)))
 		off += 5.0
-	check(worst_ground < 0.6, "Gelände unter der Mittellinie folgt der Fahrbahn (max %.2f m)" % worst_ground)
+	check(worst_ground < 0.6, "Gelände unter der Mittellinie folgt der Fahrbahn (max %.2f m bei %.0f m)" % [worst_ground, worst_ground_at])
 	check(worst_lat < 1.0, "Fahrbahn quer nicht gekippt (max %.2f m Höhenunterschied)" % worst_lat)
 	var gates_ok := true
 	for gi in st.gate_offsets.size():
