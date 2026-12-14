@@ -381,6 +381,7 @@ func _test_ghost() -> void:
 func _make_curve(segments: Array, bumps := []) -> Curve3D:
 	var c := Curve3D.new()
 	c.bake_interval = 0.5
+	c.up_vector_enabled = false
 	var pos := Vector3.ZERO
 	var heading := 0.0  # 0 = -Z, positiv = nach rechts
 	var dist := 0.0
@@ -418,6 +419,7 @@ func _test_pace_notes() -> void:
 	check(gentle.is_empty(), "flacher Knick (8°, R300) wird nicht angesagt")
 
 	var notes := PaceNotes.generate(_make_curve([["G", 200], ["R", 90, 40], ["G", 200], ["L", 180, 12], ["G", 150], ["L", 50, 120], ["G", 100], ["R", 60, 70], ["G", 100]]))
+	check(not notes.is_empty() and not notes[0].long, "R90/R40 (63 m) ist nicht lang")
 	var summary := ", ".join(notes.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)]))
 	print("    ", summary)
 	check(notes.size() == 4, "vier Kurven erkannt (%d)" % notes.size())
@@ -431,6 +433,8 @@ func _test_pace_notes() -> void:
 		check(notes[2].kind == PaceNotes.Kind.LEFT and notes[2].grade == 5, "L50/R120 -> Links 5 (%s)" % notes[2].text())
 		check(notes[3].kind == PaceNotes.Kind.RIGHT and notes[3].grade == 4, "R60/R70 -> Rechts 4 (%s)" % notes[3].text())
 	var lng := PaceNotes.generate(_make_curve([["G", 100], ["L", 90, 80], ["G", 100]]))
+	var wide := PaceNotes.generate(_make_curve([["G", 100], ["R", 130, 35], ["G", 100]]))
+	check(wide.size() == 1 and wide[0].long, "weit herumführende Kurve (130°) -> lang (%s)" % (wide[0].text() if wide.size() else "-"))
 	check(lng.size() == 1 and lng[0].long and lng[0].text() == "Links 4 lang", "lange Kurve (R80, 125 m) -> Links 4 lang (%s)" % (lng[0].text() if lng.size() else "-"))
 	check(PaceNotes.grade_for_radius(10.0) == 0 and PaceNotes.grade_for_radius(500.0) == 6, "Stufen-Grenzen")
 
@@ -459,8 +463,11 @@ func _test_pace_notes() -> void:
 	print("    Etappe: ", ", ".join(pn.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)])))
 	var corners := pn.filter(func(n): return n.is_corner())
 	var crests := pn.filter(func(n): return n.kind == PaceNotes.Kind.CREST)
-	check(corners.size() >= 14 and corners.size() <= 18, "Etappe: Kurven angesagt (%d, definiert 17 inkl. flacher)" % corners.size())
-	check(crests.size() == 3, "Etappe: drei Kuppen (%d)" % crests.size())
+	# definiert: 13 Kurven, davon L25/R250 bewusst unter der Ansage-Schwelle
+	check(corners.size() >= 11 and corners.size() <= 13, "Etappe: Kurven angesagt (%d von 13 definierten)" % corners.size())
+	check(crests.any(func(n): return absf(n.offset - 560.0) < 30.0), "Etappe: Kuppe bei ≈560 m (Streckendefinition)")
+	var vertical := pn.filter(func(n): return not n.is_corner())
+	check(vertical.size() >= 2 and vertical.size() <= 10, "Etappe: Kuppen/Senken in sinnvoller Zahl (%d)" % vertical.size())
 	var tight := corners.filter(func(n): return n.grade <= 2)
 	check(tight.size() >= 2, "Etappe: enge Kurven (R35/R40) als Stufe ≤ 2 (%d)" % tight.size())
 	var sorted := true

@@ -15,11 +15,13 @@ const CORNER_RADIUS := 220.0
 const MIN_ANGLE := 15.0
 ## Radiusgrenzen der Stufen: kleiner als RADII[i] -> Stufe i (0 = Haarnadel).
 const RADII := [18.0, 30.0, 45.0, 65.0, 95.0, 150.0]
-## Ab dieser Länge (m) bekommt eine Kurve den Zusatz „lang“.
-const LONG_CORNER := 75.0
-## Höhen-Krümmung (1/m) für Kuppe bzw. Senke, gemessen über ±VERT_SPAN m.
-const CREST_CURV := 0.022
-const DIP_CURV := 0.022
+## Zusatz „lang“: Kurve länger als LONG_CORNER m (gemessen inkl. Glättung) oder Winkel ab LONG_ANGLE Grad.
+const LONG_CORNER := 110.0
+const LONG_ANGLE := 110.0
+## Höhen-Krümmung (1/m) für Kuppe bzw. Senke, gemessen über ±VERT_SPAN m. 0,005/m ergibt bei
+## 30 m/s (108 km/h) rund 4,5 m/s² Vertikalbeschleunigung – das Auto wird spürbar leicht bzw. gestaucht.
+const CREST_CURV := 0.005
+const DIP_CURV := 0.005
 const VERT_SPAN := 8.0
 
 
@@ -137,7 +139,7 @@ static func _corners(pts: PackedVector3Array, from_o: float, to_o: float) -> Arr
 			# Sehr enge Kehren mit großem Winkel sind Haarnadeln
 			if note.grade <= 1 and note.angle >= 140.0:
 				note.grade = 0
-			note.long = note.length >= LONG_CORNER and note.grade > 0
+			note.long = note.grade > 0 and (note.length >= LONG_CORNER or note.angle >= LONG_ANGLE)
 			out.append(note)
 		i = j
 	return out
