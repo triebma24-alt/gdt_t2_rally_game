@@ -75,7 +75,7 @@ func _setup_body() -> void:
 
 	cockpit_anchor = Marker3D.new()
 	cockpit_anchor.name = "CockpitKamera"
-	cockpit_anchor.position = Vector3(0, 0.72, -0.35)
+	cockpit_anchor.position = Vector3(0, 0.82, -0.2)
 	add_child(cockpit_anchor)
 
 

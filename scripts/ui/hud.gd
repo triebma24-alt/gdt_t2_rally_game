@@ -29,20 +29,14 @@ func _ready() -> void:
 	_penalty = _label(tl, "", 22, Vector2(22, 110), Color(1.0, 0.55, 0.35))
 
 	_center = _label(self, "", 120, Vector2.ZERO)
-	_center.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_anchor(_center, Vector2(0.5, 0.0), Rect2(-700, 200, 1400, 330))
 	_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_center.position = Vector2(-500, 220)
-	_center.size = Vector2(1000, 160)
 	_sub = _label(self, "", 34, Vector2.ZERO)
-	_sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_anchor(_sub, Vector2(0.5, 0.0), Rect2(-700, 560, 1400, 120))
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sub.position = Vector2(-600, 380)
-	_sub.size = Vector2(1200, 120)
 
 	var br := _panel(Vector2.ZERO, Vector2(300, 150))
-	br.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	br.position = Vector2(-328, -178)
-	br.size = Vector2(300, 150)
+	_anchor(br, Vector2(1.0, 1.0), Rect2(-328, -178, 300, 150))
 	_speed = _label(br, "0", 72, Vector2(20, 0))
 	_label(br, "km/h", 24, Vector2(200, 40))
 	_gear = _label(br, "1", 30, Vector2(22, 92))
@@ -50,15 +44,12 @@ func _ready() -> void:
 
 	_progress = ProgressBar.new()
 	_progress.show_percentage = false
-	_progress.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_progress.position = Vector2(-300, 24)
-	_progress.size = Vector2(600, 14)
 	_progress.max_value = 1.0
 	add_child(_progress)
+	_anchor(_progress, Vector2(0.5, 0.0), Rect2(-300, 24, 600, 14))
 
 	var hint := _label(self, "W/S Gas/Bremse · A/D Lenken · Leertaste Handbremse · C Kamera (Cockpit: Maus = Umsehen) · R Zurücksetzen (+3 s) · Esc Pause", 18, Vector2.ZERO, Color(1, 1, 1, 0.75))
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	hint.position = Vector2(28, -44)
+	_anchor(hint, Vector2(0.0, 1.0), Rect2(28, -48, 1400, 30))
 
 	_build_pause_menu()
 
@@ -118,6 +109,18 @@ static func format_delta(seconds: float) -> String:
 	return ("+" if seconds >= 0.0 else "−") + "%.2f s" % absf(seconds)
 
 
+## Control an einem Ankerpunkt (0..1) mit Rechteck relativ zu diesem Punkt platzieren.
+func _anchor(c: Control, anchor: Vector2, r: Rect2) -> void:
+	c.anchor_left = anchor.x
+	c.anchor_right = anchor.x
+	c.anchor_top = anchor.y
+	c.anchor_bottom = anchor.y
+	c.offset_left = r.position.x
+	c.offset_top = r.position.y
+	c.offset_right = r.end.x
+	c.offset_bottom = r.end.y
+
+
 func _panel(pos: Vector2, size: Vector2) -> Panel:
 	var p := Panel.new()
 	var sb := StyleBoxFlat.new()
@@ -151,11 +154,9 @@ func _build_pause_menu() -> void:
 	_pause.visible = false
 	add_child(_pause)
 	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	box.position = Vector2(-180, -150)
-	box.size = Vector2(360, 300)
 	box.add_theme_constant_override("separation", 18)
 	_pause.add_child(box)
+	_anchor(box, Vector2(0.5, 0.5), Rect2(-180, -170, 360, 340))
 	var title := _label(box, "Pause", 64, Vector2.ZERO)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for entry in [["Weiter", resume_pressed], ["Neustart", restart_pressed], ["Beenden", quit_pressed]]:
