@@ -31,7 +31,7 @@ shot() { # $1 = Datei, $2 = Wartezeit vorher (s), $3 = URL-Zusatz
 	sleep "$2"
 	"$BROWSER" --headless=new --disable-gpu --hide-scrollbars --no-first-run --user-data-dir="$PROFILE_DIR" \
 		--window-size=390,844 --force-device-scale-factor=2 --virtual-time-budget=2500 \
-		--screenshot="$(cygpath -w "$RAW/$1")" "$URL$3" > /dev/null 2>&1 || true
+		--screenshot="$(cygpath -w "$RAW/$1")" "$URL${3:-}" > /dev/null 2>&1 || true
 	ls -l "$RAW/$1" | awk '{print "    " $5 " B  " $NF}'
 }
 shot handy-1.png 14
