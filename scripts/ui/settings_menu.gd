@@ -13,6 +13,7 @@ var _listen_slot := -1
 var _message: Label
 var _help_toggle: CheckButton
 var _ghost_toggle: CheckButton
+var _codriver_toggle: CheckButton
 var _pace_toggle: CheckButton
 var _volume_sliders := {}   # "gesamt"/"motor"/"effekte" -> HSlider
 var _volume_labels := {}
@@ -104,6 +105,9 @@ func _ready() -> void:
 	_ghost_toggle = UiStyle.switch("GeistSchalter", "Bestzeit-Geist im Rennen")
 	_ghost_toggle.toggled.connect(_on_ghost_toggled)
 	col.add_child(_ghost_toggle)
+	_codriver_toggle = UiStyle.switch("BeifahrerSchalter", "Handy-Beifahrer (lokales WLAN)")
+	_codriver_toggle.toggled.connect(_on_codriver_toggled)
+	col.add_child(_codriver_toggle)
 
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 14)
@@ -184,6 +188,7 @@ func _refresh() -> void:
 			b.text = InputSetup.key_name(keys[slot])
 	UiStyle.set_switch(_help_toggle, Settings.show_help)
 	UiStyle.set_switch(_ghost_toggle, Settings.ghost_enabled)
+	UiStyle.set_switch(_codriver_toggle, Settings.codriver_enabled)
 	UiStyle.set_switch(_pace_toggle, Settings.show_pace_notes)
 	for k in _volume_sliders:
 		(_volume_sliders[k] as HSlider).set_value_no_signal(roundf(Settings.get_volume(k) * 100.0))
@@ -269,9 +274,23 @@ func _on_ghost_toggled(on: bool) -> void:
 	_show("Bestzeit-Geist " + ("eingeschaltet (ab dem nächsten Start)." if on else "ausgeschaltet (ab dem nächsten Start)."), UiStyle.OK_COLOR)
 
 
+func _on_codriver_toggled(on: bool) -> void:
+	Settings.codriver_enabled = on
+	Settings.save_settings()
+	var s := CoDriverServer.sync(get_tree())
+	if on and s == null:
+		_show("Handy-Beifahrer: kein freier Netzwerk-Port gefunden.", UiStyle.WARN)
+	elif on:
+		var ips := CoDriverServer.lan_addresses()
+		_show("Handy-Beifahrer an: %s" % (s.url().get_slice("?", 0) if not ips.is_empty() else "kein lokales Netzwerk gefunden"), UiStyle.OK_COLOR)
+	else:
+		_show("Handy-Beifahrer aus (Server beendet).", UiStyle.OK_COLOR)
+
+
 func _on_reset() -> void:
 	_cancel_listen()
 	Settings.reset_defaults()
+	CoDriverServer.sync(get_tree())  # Standard: Handy-Beifahrer aus
 	_refresh()
 	_show("Standardbelegung wiederhergestellt.", UiStyle.OK_COLOR)
 

@@ -23,6 +23,8 @@ static var selected_stage := ""
 static var ghost_enabled := true
 ## Pace Notes im HUD anzeigen (ADR 0010).
 static var show_pace_notes := true
+## Handy-Beifahrer im lokalen Netz (ADR 0014) – standardmäßig aus.
+static var codriver_enabled := false
 static var selected_livery := 0
 
 static var _loaded := false
@@ -40,6 +42,7 @@ static func load_settings() -> void:
 	show_help = true
 	ghost_enabled = true
 	show_pace_notes = true
+	codriver_enabled = false
 	_reset_volumes()
 	selected_car = ""
 	selected_livery = 0
@@ -57,6 +60,7 @@ static func load_settings() -> void:
 	show_help = bool(cfg.get_value("hud", "seitenleiste", true))
 	ghost_enabled = bool(cfg.get_value("geist", "anzeigen", true))
 	show_pace_notes = bool(cfg.get_value("hud", "pacenotes", true))
+	codriver_enabled = cfg.get_value("beifahrer", "aktiv", false) == true
 	selected_car = str(cfg.get_value("auswahl", "auto", ""))
 	var liv = cfg.get_value("auswahl", "lackierung", 0)
 	selected_livery = liv if liv is int else 0
@@ -111,6 +115,7 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "effekte", volume_effects)
 	cfg.set_value("hud", "seitenleiste", show_help)
 	cfg.set_value("hud", "pacenotes", show_pace_notes)
+	cfg.set_value("beifahrer", "aktiv", codriver_enabled)
 	cfg.set_value("geist", "anzeigen", ghost_enabled)
 	cfg.set_value("auswahl", "auto", selected_car)
 	cfg.set_value("auswahl", "lackierung", selected_livery)
@@ -171,6 +176,7 @@ static func reset_defaults() -> void:
 	show_help = true
 	ghost_enabled = true
 	show_pace_notes = true
+	codriver_enabled = false
 	save_settings()
 
 

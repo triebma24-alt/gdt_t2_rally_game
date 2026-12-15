@@ -361,6 +361,10 @@ func _build_pause_menu() -> void:
 			var sig: Signal = entry[1]
 			b.pressed.connect(func(): sig.emit())
 		box.add_child(b)
+	# Handy-Beifahrer (ADR 0014): QR-Code + Adresse rechts im Pausenmenü (nur wenn eingeschaltet)
+	var cd := CoDriverPanel.new()
+	_pause.add_child(cd)
+	_anchor(cd, Vector2(1.0, 0.5), Rect2(-330, -200, 300, 400))
 	_settings = SettingsMenu.new()
 	_settings.name = "EinstellungsMenue"
 	_settings.closed.connect(_on_settings_closed)

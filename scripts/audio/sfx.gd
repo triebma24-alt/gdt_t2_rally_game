@@ -4,7 +4,7 @@ extends RefCounted
 ## einmal berechnet und zwischengespeichert. Keine Fremd-Assets.
 
 const RATE := 22050
-const NAMES := ["aufprall_hart", "aufprall_weich", "landung", "reset", "countdown", "los", "ziel", "bestzeit"]
+const NAMES := ["aufprall_hart", "aufprall_weich", "landung", "reset", "countdown", "los", "ziel", "bestzeit", "hinweis"]
 
 static var _cache := {}
 
@@ -41,6 +41,8 @@ static func samples(sfx_name: String) -> PackedFloat32Array:
 			return _chord([[523.3, 0.0], [659.3, 0.12], [784.0, 0.24]], 0.9, 0.42)
 		"bestzeit":
 			return _chord([[523.3, 0.0], [659.3, 0.1], [784.0, 0.2], [1046.5, 0.3]], 1.1, 0.42)
+		"hinweis":  # Signal vom Handy-Beifahrer (ADR 0014): kurzer Doppelton
+			return _chord([[880.0, 0.0], [1318.5, 0.09]], 0.4, 0.4)
 	return PackedFloat32Array()
 
 

@@ -85,6 +85,19 @@ func _ready() -> void:
 	_car_select.start_pressed.connect(_start_race)
 	add_child(_car_select)
 
+	# Handy-Beifahrer (ADR 0014): Server passend zur Einstellung, QR-Code unten rechts
+	CoDriverServer.sync(get_tree())
+	var cd := CoDriverPanel.new()
+	add_child(cd)
+	cd.anchor_left = 1.0
+	cd.anchor_right = 1.0
+	cd.anchor_top = 1.0
+	cd.anchor_bottom = 1.0
+	cd.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cd.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	cd.offset_right = -28
+	cd.offset_bottom = -28
+
 	_update_subtitle()
 	(_menu.find_child("Etappestarten", false, false) as Button).grab_focus()
 
@@ -182,4 +195,5 @@ func _on_settings_closed() -> void:
 
 
 func _quit() -> void:
+	CoDriverServer.shutdown()
 	get_tree().quit()

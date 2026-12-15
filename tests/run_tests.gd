@@ -23,6 +23,8 @@ func _ready() -> void:
 	for e in StageCatalog.all():
 		await _test_stage_layout(e.id)
 	await _test_effects_audio()
+	await _test_qr()
+	await _test_codriver()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	_cleanup_ghost_files()
@@ -902,6 +904,280 @@ func _test_stages() -> void:
 	Settings.select_stage("wald_01")
 	await frames(1)
 	_cleanup_ghost_files()
+
+
+# ---------------------------------------------------------------- Handy-Beifahrer (ADR 0014)
+
+func _test_qr() -> void:
+	print("QR-Code")
+	# Formatinformation Stufe M, Masken 0–7 (Tabelle aus ISO/IEC 18004)
+	var fmt := ["101010000010010", "101000100100101", "101111001111100", "101101101001011",
+		"100010111111001", "100000011001110", "100111110010111", "100101010100000"]
+	var fmt_ok := true
+	for m in 8:
+		fmt_ok = fmt_ok and String.num_int64(QrCode.format_bits(0, m), 2).lpad(15, "0") == fmt[m]
+	check(fmt_ok, "Formatinformation (Stufe M, 8 Masken) wie in der Norm")
+	# Reed-Solomon: bekanntes Beispiel „HELLO WORLD“, Version 1-M
+	var data := PackedByteArray([32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17])
+	var ecc := QrCode.rs_ecc(data, 10)
+	check(ecc == PackedByteArray([196, 35, 39, 119, 235, 215, 231, 226, 93, 23]), "Reed-Solomon wie Referenzbeispiel (%s)" % str(ecc))
+	var url := "http://192.168.178.23:8765/?t=0123456789abcdef"
+	var q := QrCode.encode(url)
+	check(q != null and q.version == 4 and q.size == 33, "Adresse passt in Version 4 (33×33) – %s" % (str(q.version) if q else "null"))
+	# Finder-Muster in drei Ecken, Taktlinien, dunkles Modul
+	var finder_ok := true
+	for c in [Vector2i(0, 0), Vector2i(q.size - 7, 0), Vector2i(0, q.size - 7)]:
+		for y in 7:
+			for x in 7:
+				var d := maxi(absi(x - 3), absi(y - 3))
+				finder_ok = finder_ok and q.is_dark(c.x + x, c.y + y) == (d != 2)
+	check(finder_ok, "Finder-Muster in drei Ecken")
+	var timing_ok := true
+	for i in range(8, q.size - 8):
+		timing_ok = timing_ok and q.is_dark(i, 6) == (i % 2 == 0) and q.is_dark(6, i) == (i % 2 == 0)
+	check(timing_ok and q.is_dark(8, q.size - 8), "Taktlinien + dunkles Modul")
+	# Formatinformation aus der Matrix lesen (beide Kopien) und Daten vollständig zurücklesen
+	var f1 := 0
+	var f2 := 0
+	for i in 15:
+		var b1: bool
+		if i < 6:
+			b1 = q.is_dark(8, i)
+		elif i == 6:
+			b1 = q.is_dark(8, 7)
+		elif i == 7:
+			b1 = q.is_dark(8, 8)
+		elif i == 8:
+			b1 = q.is_dark(7, 8)
+		else:
+			b1 = q.is_dark(14 - i, 8)
+		var b2 := q.is_dark(q.size - 1 - i, 8) if i < 8 else q.is_dark(8, q.size - 15 + i)
+		f1 |= int(b1) << i
+		f2 |= int(b2) << i
+	check(f1 == QrCode.format_bits(0, q.mask) and f2 == f1, "Formatinformation in beiden Kopien (Maske %d)" % q.mask)
+	check(_qr_read(q) == url, "QR-Code zurückgelesen = Adresse (Demaskieren, Zickzack, Blöcke, Fehlerkorrektur)")
+	check(QrCode.encode("x".repeat(107)) == null and QrCode.encode("x".repeat(106)).version == 6, "Kapazität: 106 Bytes (Version 6), mehr -> null")
+	var img := q.to_image(6, 3)
+	check(img.get_width() == (33 + 6) * 6 and img.get_pixel(0, 0).r > 0.9 and img.get_pixel(18, 18).r < 0.1, "Bild mit Ruhezone (%d px)" % img.get_width())
+	await frames(1)
+
+
+## Liest Bytes aus einem QR-Code zurück (unabhängig vom Erzeuger-Bitstrom: Matrix -> Codewörter -> Daten).
+func _qr_read(q: QrCode) -> String:
+	var fn: Array = q._fn
+	var bits: Array[int] = []
+	var right := q.size - 1
+	while right >= 1:
+		if right == 6:
+			right = 5
+		for vert in q.size:
+			for j in 2:
+				var x := right - j
+				var y := q.size - 1 - vert if ((right + 1) & 2) == 0 else vert
+				if fn[y][x] == 0:
+					var dark := q.is_dark(x, y)
+					var inv := false
+					match q.mask:
+						0: inv = (x + y) % 2 == 0
+						1: inv = y % 2 == 0
+						2: inv = x % 3 == 0
+						3: inv = (x + y) % 3 == 0
+						4: inv = (x / 3 + y / 2) % 2 == 0
+						5: inv = x * y % 2 + x * y % 3 == 0
+						6: inv = (x * y % 2 + x * y % 3) % 2 == 0
+						7: inv = ((x + y) % 2 + x * y % 3) % 2 == 0
+					bits.append(int(dark != inv))
+		right -= 2
+	var cw := PackedByteArray()
+	for i in range(0, bits.size() - 7, 8):
+		var b := 0
+		for k in 8:
+			b = (b << 1) | bits[i + k]
+		cw.append(b)
+	var t: Array = QrCode.VERSIONS_M[q.version]
+	var blocks: int = t[2]
+	var ec_len: int = t[1]
+	var per: int = (int(t[0]) - ec_len * blocks) / blocks
+	var data := PackedByteArray()
+	for b in blocks:
+		var d := PackedByteArray()
+		var e := PackedByteArray()
+		for i in per:
+			d.append(cw[i * blocks + b])
+		for i in ec_len:
+			e.append(cw[per * blocks + i * blocks + b])
+		if QrCode.rs_ecc(d, ec_len) != e:
+			return "<Fehlerkorrektur passt nicht>"
+		data.append_array(d)
+	if data[0] >> 4 != 0b0100:
+		return "<kein Byte-Modus>"
+	var n := ((data[0] & 0xF) << 4) | (data[1] >> 4)
+	var out := PackedByteArray()
+	for i in n:
+		out.append(((data[1 + i] & 0xF) << 4) | (data[2 + i] >> 4))
+	return out.get_string_from_utf8()
+
+
+## Einfache HTTP-Anfrage an den lokalen Server (der Server läuft im selben Prozess weiter).
+func _http(port: int, method: String, path: String, raw := "") -> Dictionary:
+	var peer := StreamPeerTCP.new()
+	peer.connect_to_host("127.0.0.1", port)
+	var t := 0
+	while peer.get_status() == StreamPeerTCP.STATUS_CONNECTING and t < 300:
+		await frames(1)
+		peer.poll()
+		t += 1
+	if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		return {"code": -1, "body": "", "head": ""}
+	var req := raw if raw != "" else "%s %s HTTP/1.1\r\nHost: handy\r\n\r\n" % [method, path]
+	peer.put_data(req.to_utf8_buffer())
+	var buf := PackedByteArray()
+	t = 0
+	while t < 600:
+		await frames(1)
+		t += 1
+		peer.poll()
+		var n := peer.get_available_bytes()
+		if n > 0:
+			buf.append_array(peer.get_data(n)[1])
+		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
+	var text := buf.get_string_from_utf8()
+	var head := text.get_slice("\r\n\r\n", 0)
+	return {"code": int(head.get_slice(" ", 1)) if head != "" else -1, "head": head, "body": text.substr(head.length() + 4)}
+
+
+func _test_codriver() -> void:
+	print("Handy-Beifahrer")
+	# Standard: aus -> kein Server, Solo-Fahren unverändert
+	Settings.reset_defaults()
+	check(not Settings.codriver_enabled, "Handy-Beifahrer standardmäßig aus")
+	var race := _new_race("res://data/cars/kompakt.tres", "wald_01")
+	await frames(2)
+	check(CoDriverServer.current == null and get_tree().root.get_node_or_null("Beifahrer") == null, "ohne Einschalten kein Server")
+	race.queue_free()
+	await frames(2)
+	# Adressfilter
+	var local_ok := CoDriverServer.is_local_ip("192.168.1.20") and CoDriverServer.is_local_ip("10.0.0.5") \
+		and CoDriverServer.is_local_ip("172.20.1.1") and CoDriverServer.is_local_ip("127.0.0.1") \
+		and CoDriverServer.is_local_ip("::ffff:192.168.0.9") and CoDriverServer.is_local_ip("::1") \
+		and CoDriverServer.is_local_ip("fe80::1")
+	var public_no := not CoDriverServer.is_local_ip("8.8.8.8") and not CoDriverServer.is_local_ip("172.32.0.1") \
+		and not CoDriverServer.is_local_ip("192.169.1.1") and not CoDriverServer.is_local_ip("2001:db8::1") \
+		and not CoDriverServer.is_local_ip("::ffff:1.2.3.4") and not CoDriverServer.is_local_ip("abc")
+	check(local_ok and public_no, "nur private/Loopback-Adressen werden bedient")
+	check(Array(CoDriverServer.lan_addresses()).all(func(ip): return CoDriverServer.is_local_ip(ip) and not ip.begins_with("127.")),
+		"angezeigte Adressen sind LAN-Adressen (%s)" % ", ".join(CoDriverServer.lan_addresses()))
+	# Einschalten (Test nur auf Loopback, damit keine Firewall-Abfrage erscheint)
+	Settings.codriver_enabled = true
+	var s := CoDriverServer.sync(get_tree(), "127.0.0.1", 18765)
+	await frames(2)
+	check(s != null and s.is_running() and s.port >= 18765 and s.token.length() == 16, "Server läuft (Port %d, Token %d Zeichen)" % [s.port if s else 0, s.token.length() if s else 0])
+	check(s.get_parent() == get_tree().root and s.name == "Beifahrer", "Server hängt an der Wurzel (überlebt Szenenwechsel)")
+	check(CoDriverServer.sync(get_tree(), "127.0.0.1", 18765) == s, "erneutes sync startet keinen zweiten Server")
+	var port := s.port
+	var tk := s.token
+	var r := await _http(port, "GET", "/?t=" + tk)
+	check(r.code == 200 and r.head.contains("text/html") and r.body.contains("<canvas") and r.body.contains("/api/status") and r.body.contains("/api/signal"),
+		"Webseite ausgeliefert (%d, %d Bytes)" % [r.code, r.body.length()])
+	check(r.head.contains("Content-Length: %d" % r.body.to_utf8_buffer().size()), "Content-Length stimmt (UTF-8)")
+	r = await _http(port, "GET", "/api/status")
+	var r2 := await _http(port, "GET", "/api/status?t=falsch")
+	check(r.code == 403 and r2.code == 403, "Daten ohne bzw. mit falschem Token: 403")
+	r = await _http(port, "GET", "/api/status?t=" + tk)
+	check(r.code == 200 and JSON.parse_string(r.body).rennen == false, "ohne Rennen: rennen = false")
+	r = await _http(port, "GET", "/../etc/passwd")
+	r2 = await _http(port, "DELETE", "/")
+	check(r.code == 404 and r2.code == 405, "unbekannter Pfad 404, falsche Methode 405")
+	r = await _http(port, "", "", "GET /" + "a".repeat(5000))
+	check(r.code == 413, "zu lange Anfrage abgewiesen (%d)" % r.code)
+	# Rennen meldet sich an
+	race = _new_race("res://data/cars/kompakt.tres", "wald_01")
+	await frames(3)
+	check(s.race() == race, "Rennen beim Server angemeldet")
+	r = await _http(port, "GET", "/api/etappe?t=" + tk)
+	var st = JSON.parse_string(r.body)
+	check(r.code == 200 and st.rennen and st.titel == "Herbstwald – Etappe 1", "Etappe: Titel")
+	check(absi(st.punkte.size() - int(race.stage.length / 8.0) - 1) <= 2 and st.tore.size() == race.stage.gate_offsets.size(),
+		"Etappe: Karte %d Punkte, %d Tore" % [st.punkte.size(), st.tore.size()])
+	var p0 := race.stage.curve.sample_baked(0.0)
+	check(absf(st.punkte[0][0] - p0.x) < 0.11 and absf(st.punkte[0][1] - p0.z) < 0.11, "Karte in Etappenkoordinaten")
+	check(st.notes.size() == race.pace_notes.size() and st.notes[0].text == race.pace_notes[0].text()
+		and st.notes.all(func(n): return n.art in ["links", "rechts", "kuppe", "senke"]), "Etappe: alle %d Pace Notes mit Text/Art" % st.notes.size())
+	r = await _http(port, "GET", "/api/status?t=" + tk)
+	var js = JSON.parse_string(r.body)
+	var lp := race.stage.to_local(race.car.global_position)
+	check(js.rennen and js.zustand == "countdown" and absf(js.x - lp.x) < 0.5 and absf(js.z - lp.z) < 0.5, "Status: Position des Autos (%.1f, %.1f)" % [js.x, js.z])
+	var up := PaceNotes.upcoming(race.pace_notes, race.stage.closest_offset(race.car.global_position), 4)
+	check(js.naechste.size() == up.size() and int(js.naechste[0].i) == race.pace_notes.find(up[0])
+		and absf(js.naechste[0].dist - (up[0].offset - js.offset)) <= 1.0, "Status: nächste Notes mit Entfernung (%s)" % str(js.naechste))
+	check(s.is_connected_phone(), "Handy gilt nach Abfrage als verbunden")
+	# Auto weiter vorn: Position, Richtung und Notes folgen
+	race._countdown = 0.0
+	await frames(2)
+	var xf := race.stage.transform_at(900.0)
+	race.car.place_at(xf.translated(Vector3(0, 0.9, 0)))
+	await frames(6)
+	r = await _http(port, "GET", "/api/status?t=" + tk)
+	js = JSON.parse_string(r.body)
+	var fwd: Vector3 = -xf.basis.z
+	var heading := atan2(fwd.x, -fwd.z)
+	check(js.zustand == "laeuft" and absf(js.offset - 900.0) < 4.0 and absf(angle_difference(js.richtung, heading)) < 0.15,
+		"Status folgt dem Auto (Strecke %.0f m, Richtung %.2f/%.2f)" % [js.offset, js.richtung, heading])
+	check(js.naechste.size() > 0 and js.naechste[0].dist >= -60 and race.pace_notes[int(js.naechste[0].i)].offset > 850.0, "nächste Note voraus")
+	# Signal vom Handy
+	var played_before: int = race.audio.played.size()
+	r = await _http(port, "POST", "/api/signal?n=2&t=" + tk)
+	await frames(1)
+	check(r.code == 200 and s.signals[-1] == race.pace_notes[2].text() and race.hud._center.text == race.pace_notes[2].text()
+		and race.hud._sub.text == "Beifahrer", "Signal: Hinweis im Spiel (%s)" % race.hud._center.text)
+	check(race.audio.played.size() > played_before and race.audio.played[-1] == "hinweis", "Signal: Hinweiston")
+	r = await _http(port, "POST", "/api/signal?n=3&t=" + tk)
+	r2 = await _http(port, "GET", "/api/signal?n=3&t=" + tk)
+	check(r.code == 429 and r2.code == 405, "Signal: Sperrzeit 429, nur POST")
+	OS.delay_msec(int(CoDriverServer.SIGNAL_COOLDOWN * 1000) + 50)
+	r = await _http(port, "POST", "/api/signal?n=99999&t=" + tk)
+	check(r.code == 400, "Signal: ungültige Note 400")
+	# Pausenmenü: Server antwortet weiter, QR-Anzeige sichtbar
+	race._toggle_pause()
+	await frames(2)
+	r = await _http(port, "GET", "/api/status?t=" + tk)
+	check(r.code == 200 and JSON.parse_string(r.body).pause == true, "auch in der Pause erreichbar")
+	var panel := race.hud.find_child("BeifahrerAnzeige", true, false) as CoDriverPanel
+	panel.refresh()
+	check(panel != null and panel.is_visible_in_tree() and panel.url_text().begins_with("http://") and panel.url_text().ends_with(":%d/" % port)
+		and panel.qr_texture() != null, "Pausenmenü zeigt QR-Code und Adresse (%s)" % panel.url_text())
+	race._toggle_pause()
+	# Rennen endet -> abgemeldet, Server läuft weiter
+	race.queue_free()
+	await frames(3)
+	r = await _http(port, "GET", "/api/status?t=" + tk)
+	r2 = await _http(port, "POST", "/api/signal?n=0&t=" + tk)
+	check(s.race() == null and JSON.parse_string(r.body).rennen == false and r2.code == 409, "Rennende: abgemeldet, Handy wartet")
+	# Einstellung speichern/laden
+	Settings.save_settings()
+	Settings.codriver_enabled = false
+	Settings.load_settings()
+	check(Settings.codriver_enabled, "Einstellung gespeichert und geladen")
+	var menu := SettingsMenu.new()
+	add_child(menu)
+	menu.open()
+	await frames(1)
+	var sw := menu.find_child("BeifahrerSchalter", true, false) as CheckButton
+	check(sw != null and sw.button_pressed, "Schalter im Einstellungsmenü")
+	# Ausschalten -> Port frei, Knoten weg
+	sw.button_pressed = false
+	await frames(3)
+	check(not Settings.codriver_enabled and CoDriverServer.current == null and get_tree().root.get_node_or_null("Beifahrer") == null,
+		"Ausschalten beendet den Server")
+	var probe := TCPServer.new()
+	check(probe.listen(port, "127.0.0.1") == OK, "Port %d wieder frei" % port)
+	probe.stop()
+	r = await _http(port, "GET", "/")
+	check(r.code == -1, "keine Antwort mehr nach dem Ausschalten")
+	menu.queue_free()
+	Settings.reset_defaults()
+	await frames(1)
 
 
 ## Plan je Etappe (aus generate_stage.py): geplante Kuppen (m), Anzahl Kurvenabschnitte,

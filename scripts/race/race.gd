@@ -95,6 +95,19 @@ func _ready() -> void:
 	hud.set_best(best_time)
 	_spawn_ghost()
 	_begin_countdown()
+	# Handy-Beifahrer (ADR 0014): nur wenn eingeschaltet; Live-Daten dieses Rennens anmelden
+	if CoDriverServer.sync(get_tree()):
+		CoDriverServer.attach(self)
+
+
+func _exit_tree() -> void:
+	CoDriverServer.detach(self)
+
+
+## Signal vom Handy-Beifahrer: kurzer Hinweis + Doppelton.
+func codriver_hint(text: String) -> void:
+	hud.show_message(text, "Beifahrer", 1.2)
+	audio.play("hinweis", 0.8)
 
 
 func _start_transform() -> Transform3D:
