@@ -363,6 +363,7 @@ func _build_pause_menu() -> void:
 		box.add_child(b)
 	# Handy-Beifahrer (ADR 0014): QR-Code + Adresse rechts im Pausenmenü (nur wenn eingeschaltet)
 	var cd := CoDriverPanel.new()
+	cd.follow = _pause_box
 	_pause.add_child(cd)
 	_anchor(cd, Vector2(1.0, 0.5), Rect2(-330, -200, 300, 400))
 	_settings = SettingsMenu.new()

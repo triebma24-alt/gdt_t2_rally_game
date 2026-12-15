@@ -1148,6 +1148,10 @@ func _test_codriver() -> void:
 	panel.refresh()
 	check(panel != null and panel.is_visible_in_tree() and panel.url_text().begins_with("http://") and panel.url_text().ends_with(":%d/" % port)
 		and panel.qr_texture() != null, "Pausenmenü zeigt QR-Code und Adresse (%s)" % panel.url_text())
+	race.hud.open_settings()
+	panel.refresh()
+	check(not panel.visible, "QR-Anzeige verschwindet, solange die Einstellungen offen sind")
+	race.hud._settings.close()
 	race._toggle_pause()
 	# Rennen endet -> abgemeldet, Server läuft weiter
 	race.queue_free()

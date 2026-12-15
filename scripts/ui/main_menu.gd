@@ -88,6 +88,7 @@ func _ready() -> void:
 	# Handy-Beifahrer (ADR 0014): Server passend zur Einstellung, QR-Code unten rechts
 	CoDriverServer.sync(get_tree())
 	var cd := CoDriverPanel.new()
+	cd.follow = _menu
 	add_child(cd)
 	cd.anchor_left = 1.0
 	cd.anchor_right = 1.0

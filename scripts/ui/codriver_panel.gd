@@ -5,6 +5,9 @@ extends PanelContainer
 
 const QR_SCALE := 6
 
+## Nur zeigen, solange dieses Menü sichtbar ist (nicht über Einstellungen/Fahrzeugwahl legen).
+var follow: CanvasItem
+
 var _qr: TextureRect
 var _url: Label
 var _state: Label
@@ -35,6 +38,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_timer -= delta
+	if follow and visible != (follow.visible and _shown_url != ""):
+		_timer = 0.0
 	if _timer <= 0.0:
 		_timer = 0.5
 		refresh()
@@ -43,7 +48,7 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	var s := CoDriverServer.current
 	var on := s != null and is_instance_valid(s) and s.is_running()
-	visible = on
+	visible = on and (follow == null or follow.visible)
 	if not on:
 		_shown_url = ""
 		return
