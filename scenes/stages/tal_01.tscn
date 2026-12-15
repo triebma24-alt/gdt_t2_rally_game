@@ -48,6 +48,7 @@ rock_count = 150
 shrub_models = PackedStringArray("res://assets/models/deko/busch_gruen.glb")
 shrub_count = 2200
 fence_model = "res://assets/models/deko/zaun.glb"
+fence_radius = 110.0
 
 [node name="Mittellinie" type="Path3D" parent="."]
 curve = ExtResource("2_curve")
