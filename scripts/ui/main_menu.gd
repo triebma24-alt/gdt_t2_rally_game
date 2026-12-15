@@ -197,3 +197,10 @@ func _on_settings_closed() -> void:
 func _quit() -> void:
 	CoDriverServer.shutdown()
 	get_tree().quit()
+
+
+## Für Sichtprüfungen/Tests: Beifahrer nur auf 127.0.0.1 starten (keine Firewall-Abfrage, nichts
+## gespeichert). Im normalen Spiel startet der Server über die Einstellung (alle lokalen Adressen).
+func codriver_preview_local(port := 18810) -> bool:
+	Settings.codriver_enabled = true
+	return CoDriverServer.sync(get_tree(), "127.0.0.1", port) != null
