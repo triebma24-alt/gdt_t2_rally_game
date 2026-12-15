@@ -91,6 +91,8 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	_drive()
+	if OS.get_environment("SHOWCASE_DEBUG") != "":
+		_once("dbg", 4.0, func(): print("DBG ", race.state, " v=", race.car.forward_speed, " time=", race.hud._time.get_parent().get_global_rect(), race.hud._time.get_parent().is_visible_in_tree(), " vp=", get_viewport().get_visible_rect(), " txt=", race.hud._time.text))
 	match clip:
 		"cockpit":
 			_once("cockpit_an", 1.5, func(): race.camera.toggle_mode())
