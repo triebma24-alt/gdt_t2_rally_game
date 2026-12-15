@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Gameplay-Video für den Projektabschluss: nimmt Clips aus tests/showcase.tscn per Godot-Movie-Maker auf
-# (AVI, MJPEG + PCM, 1920×1080 bei festen 30 fps), beschriftet sie (Bauchbinde), blendet im
+# (AVI, MJPEG + PCM, bei festen 30 fps; Fenster 1280×720, damit es auf den Bildschirm passt – gerendert
+# wird in der Projektauflösung 1920×1080), beschriftet sie (Bauchbinde), blendet im
 # Beifahrer-Clip die Handy-Ansicht ein und schneidet alles mit ffmpeg zu einem MP4 (1280×720, H.264/AAC).
 #
 # Aufruf im Hauptordner (dort sind die GLBs importiert), Git Bash:
@@ -43,7 +44,7 @@ caption() { # $1 = Datei, $2 = Text
 
 record() { # $1 = Clip, $2 = Bilder
 	echo "=== Aufnahme $1 ($2 Bilder)"
-	GODOT_MCP_RUNTIME=0 "$GODOT" --path . res://tests/showcase.tscn --resolution 1920x1080 \
+	GODOT_MCP_RUNTIME=0 "$GODOT" --path . res://tests/showcase.tscn --resolution 1280x720 \
 		--write-movie "$RAW/$1.avi" --fixed-fps "$FPS" --quit-after "$2" -- "clip=$1" \
 		> "$RAW/$1.log" 2>&1 || true
 	grep -E "^(ERROR|SCRIPT ERROR|WARNING)" "$RAW/$1.log" | grep -v "resources still in use" || true
