@@ -13,6 +13,14 @@ const STAGES := [
 		"title": "Wüstenpiste – Etappe 1", "environment": "Wüste/Schotter",
 		"description": "Schnelle Schotterpiste mit langen Geraden und fünf Sprungkuppen – neben der Piste bremst tiefer Sand.",
 		"menu_colors": [Color(0.18, 0.36, 0.62), Color(0.78, 0.58, 0.40), Color(0.86, 0.56, 0.26)]},
+	{"id": "schnee_01", "scene": "res://scenes/stages/schnee_01.tscn", "curve": "res://data/stages/schnee_01_kurve.tres",
+		"title": "Schnee – Etappe 1", "environment": "Schnee",
+		"description": "Verschneiter Bergwald mit zwei Haarnadeln – wenig Halt, und neben der Piste bremst Tiefschnee.",
+		"menu_colors": [Color(0.20, 0.32, 0.55), Color(0.62, 0.70, 0.82), Color(0.88, 0.92, 0.98)]},
+	{"id": "tal_01", "scene": "res://scenes/stages/tal_01.tscn", "curve": "res://data/stages/tal_01_kurve.tres",
+		"title": "Tal – Etappe 1", "environment": "Tal",
+		"description": "Fließende Kurvenfolgen über Schotter zwischen Wiesen, Laubbäumen und Weidezäunen.",
+		"menu_colors": [Color(0.18, 0.38, 0.62), Color(0.40, 0.58, 0.36), Color(0.56, 0.70, 0.30)]},
 ]
 
 static var _lengths := {}

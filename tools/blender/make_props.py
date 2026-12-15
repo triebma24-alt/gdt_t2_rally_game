@@ -4,7 +4,9 @@ Aufruf:
   blender.exe -b --factory-startup --python tools/blender/make_props.py -- <ausgabe_ordner> [name ...]
 
 Erzeugt: baum_tanne.glb, baum_herbst.glb, zaun.glb, fels.glb (Wald/Herbst),
-         kaktus.glb, busch_trocken.glb, fels_rot.glb (Wüste)
+         kaktus.glb, busch_trocken.glb, fels_rot.glb (Wüste),
+         tanne_schnee.glb, fels_schnee.glb, zaun_schnee.glb, schneehaufen.glb (Schnee),
+         baum_laub.glb, busch_gruen.glb (Tal)
 Mit Namen nach dem Ordner werden nur diese Objekte erzeugt (die übrigen GLBs bleiben unverändert).
 Jedes GLB enthält genau ein Mesh-Objekt (Ursprung am Boden), damit Godot es per MultiMesh streuen kann.
 """
@@ -144,6 +146,59 @@ def main():
     ico(bm, 1.2, (0, 0, 0.55), 0, rng, squash=0.55, jitter=0.3)
     ico(bm, 0.75, (0.3, 0.2, 1.15), 1, rng, squash=0.6, jitter=0.25)
     export("fels_rot", bm, [("Sandstein", (0.66, 0.32, 0.18)), ("Sandstein_hell", (0.80, 0.50, 0.30))], out_dir)
+
+    # --- Schnee (eigener Zufallsstrom)
+    rng = random.Random(41)
+    snow = ("Schnee", (0.92, 0.95, 1.0))
+
+    # Verschneite Tanne: wie baum_tanne, jede Stufe mit flacherem Schneekegel obenauf, ca. 9 m
+    bm = bmesh.new()
+    cone(bm, 0.28, 0.2, 2.0, 0.0, 6, 0)
+    for r, d, z in ((2.6, 3.4, 1.4), (2.0, 3.0, 3.6), (1.3, 2.8, 5.8)):
+        cone(bm, r, 0.05, d, z, 7, 1, jitter=0.15, rng=rng)
+        cone(bm, r * 0.62, 0.04, d * 0.42, z + d * 0.5, 7, 2, jitter=0.08, rng=rng)
+    export("tanne_schnee", bm, [("Rinde", (0.30, 0.18, 0.10)), ("Nadeln", (0.08, 0.24, 0.16)), snow], out_dir)
+
+    # Verschneiter Fels: Fels + flache Schneehaube, ca. 1,6 m
+    bm = bmesh.new()
+    ico(bm, 0.9, (0, 0, 0.45), 0, rng, squash=0.7, jitter=0.25)
+    ico(bm, 0.72, (0.05, 0.0, 0.78), 1, rng, squash=0.35, jitter=0.12)
+    export("fels_schnee", bm, [("Stein", (0.40, 0.40, 0.43)), snow], out_dir)
+
+    # Zaunfeld mit Schneekante auf den Latten und Kappen auf den Pfosten (4 m, entlang X)
+    bm = bmesh.new()
+    for x in (-1.95, 1.95):
+        box(bm, (x, 0, 0.6), (0.14, 0.14, 1.2), 0)
+        box(bm, (x, 0, 1.24), (0.2, 0.2, 0.08), 2)
+    for z in (0.45, 0.9):
+        box(bm, (0, 0, z), (4.0, 0.06, 0.14), 1)
+        box(bm, (0, 0, z + 0.09), (3.9, 0.09, 0.05), 2)
+    export("zaun_schnee", bm, [("Pfosten", (0.30, 0.20, 0.12)), ("Latte", (0.70, 0.40, 0.18)), snow], out_dir)
+
+    # Schneehaufen/Verwehung: flache Klumpen, ohne Kollision gestreut, ca. 0,6 m hoch
+    bm = bmesh.new()
+    for c, r in (((0, 0, 0.1), 0.9), ((0.7, 0.3, 0.05), 0.6), ((-0.6, -0.2, 0.05), 0.55)):
+        ico(bm, r, c, 0, rng, squash=0.4, jitter=0.2)
+    export("schneehaufen", bm, [snow], out_dir)
+
+    # --- Tal (eigener Zufallsstrom)
+    rng = random.Random(53)
+
+    # Laubbaum: Stamm + runde grüne Krone, ca. 8 m
+    bm = bmesh.new()
+    cone(bm, 0.32, 0.2, 3.6, 0.0, 6, 0)
+    for c, r in (((0, 0, 5.0), 2.3), ((1.2, 0.3, 4.4), 1.6), ((-1.1, -0.4, 4.6), 1.7),
+                 ((0.3, 0.9, 5.9), 1.4), ((-0.2, -0.8, 6.0), 1.3)):
+        ico(bm, r, c, 1, rng, squash=0.9)
+    export("baum_laub", bm, [("Rinde", (0.32, 0.20, 0.11)), ("Laub", (0.30, 0.52, 0.16))], out_dir)
+
+    # Grüner Busch mit ein paar Blüten: ohne Kollision gestreut, ca. 0,8 m
+    bm = bmesh.new()
+    for c, r in (((0, 0, 0.35), 0.55), ((0.4, 0.25, 0.3), 0.42), ((-0.4, -0.2, 0.28), 0.45)):
+        ico(bm, r, c, 0, rng, squash=0.75, jitter=0.25)
+    for c in ((0.15, 0.3, 0.72), (-0.3, 0.1, 0.62), (0.45, -0.1, 0.58)):
+        ico(bm, 0.1, c, 1, rng, squash=1.0, jitter=0.1)
+    export("busch_gruen", bm, [("Blatt", (0.24, 0.44, 0.14)), ("Bluete", (0.95, 0.85, 0.30))], out_dir)
 
 
 main()

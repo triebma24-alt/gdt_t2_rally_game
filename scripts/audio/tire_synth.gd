@@ -28,7 +28,7 @@ static func kind_for(surface: String) -> int:
 	match surface:
 		"schotter", "erde", "sand":
 			return Kind.LOOSE
-		"gras", "schnee":
+		"gras", "schnee", "tiefschnee":
 			return Kind.SOFT
 		"asphalt":
 			return Kind.SQUEAL

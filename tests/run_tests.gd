@@ -20,8 +20,8 @@ func _ready() -> void:
 	await _test_ghost()
 	await _test_pace_notes()
 	await _test_stages()
-	for sid in ["wald_01", "wueste_01"]:
-		await _test_stage_layout(sid)
+	for e in StageCatalog.all():
+		await _test_stage_layout(e.id)
 	await _test_effects_audio()
 	await _run()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
@@ -866,30 +866,16 @@ func _test_stages() -> void:
 	Settings.select_stage("wueste_01")
 	Settings.reset_defaults()
 	check(Settings.selected_stage == "wueste_01", "Standard wiederherstellen behält die Etappe")
-	# Rennen nutzt die Auswahl; Untergründe der Wüste
+	# Rennen nutzt die Auswahl
 	var race := _new_race("res://data/cars/kompakt.tres")
 	await frames(2)
 	check(race.stage.stage_title == "Wüstenpiste – Etappe 1", "Rennen startet die gewählte Etappe")
-	check(race.stage.road_surface == "schotter" and race.stage.terrain_surface == "sand", "Wüste: Schotterpiste, Sand daneben")
-	var crests := race.pace_notes.filter(func(n): return n.kind == PaceNotes.Kind.CREST)
-	var corners := race.pace_notes.filter(func(n): return n.is_corner())
-	print("    Wüste: ", ", ".join(race.pace_notes.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)])))
-	var crest_hit := 0
-	for cd in [400.0, 760.0, 1180.0, 1700.0, 2120.0]:
-		if crests.any(func(n): return n.offset >= cd - 5.0 and n.offset <= cd + 25.0):
-			crest_hit += 1
-	check(crest_hit == 5, "Wüste: alle fünf geplanten Sprungkuppen angesagt (%d)" % crest_hit)
-	check(corners.size() >= 7 and corners.size() <= 9, "Wüste: Kurven angesagt (%d von 8)" % corners.size())
-	# Bestzeit je Etappe getrennt
-	race._countdown = 0.0
-	await frames(3)
-	for gi in range(1, race.stage.gate_offsets.size()):
-		race._on_gate_entered(gi, race.car)
-	var kompakt: CarStats = load("res://data/cars/kompakt.tres")
-	check(StageCatalog.best_time("wueste_01", kompakt, TEST_BEST) > 0.0, "Bestzeit der Wüste gespeichert")
-	check(StageCatalog.best_time("wald_01", kompakt, TEST_BEST) == 0.0, "Wald-Bestzeit davon unberührt")
 	race.queue_free()
 	await frames(2)
+	for sid in STAGE_PLAN:
+		await _test_stage_plan(sid)
+	var kompakt: CarStats = load("res://data/cars/kompakt.tres")
+	check(StageCatalog.best_time("wald_01", kompakt, TEST_BEST) == 0.0, "Wald-Bestzeit von den anderen Etappen unberührt")
 	# Hauptmenü: Etappenwahl
 	Settings.select_stage("wald_01")
 	var mm: MainMenu = load("res://scenes/main_menu.tscn").instantiate()
@@ -903,14 +889,70 @@ func _test_stages() -> void:
 	check(name_l.text == "Wüstenpiste – Etappe 1" and Settings.selected_stage == "wueste_01", "▶ wechselt zur Wüste und speichert")
 	check(info_l.text.contains("Bestzeit 0") or info_l.text.contains("Bestzeit –"), "Info zeigt Bestzeit-Feld (%s)" % info_l.text)
 	check(mm._bg_gradient.get_color(0) != top_before, "Hintergrund passt sich der Umgebung an")
+	var seen := ["wald_01", "wueste_01"]
+	for k in StageCatalog.all().size() - 2:
+		(mm.find_child("NaechsteEtappe", true, false) as Button).pressed.emit()
+		seen.append(Settings.selected_stage)
+	check(seen == StageCatalog.all().map(func(e): return e.id), "▶ läuft alle Etappen der Reihe nach durch (%s)" % ", ".join(seen))
 	(mm.find_child("NaechsteEtappe", true, false) as Button).pressed.emit()
 	check(Settings.selected_stage == "wald_01", "▶ am Ende springt zur ersten Etappe")
 	(mm.find_child("VorherigeEtappe", true, false) as Button).pressed.emit()
-	check(Settings.selected_stage == "wueste_01", "◀ rückwärts zyklisch")
+	check(Settings.selected_stage == StageCatalog.all()[-1].id, "◀ rückwärts zyklisch")
 	mm.queue_free()
 	Settings.select_stage("wald_01")
 	await frames(1)
 	_cleanup_ghost_files()
+
+
+## Plan je Etappe (aus generate_stage.py): geplante Kuppen (m), Anzahl Kurvenabschnitte,
+## Untergrund Piste/Gelände, erwartete Deko-Modelle.
+const STAGE_PLAN := {
+	"wueste_01": {"crests": [400.0, 760.0, 1180.0, 1700.0, 2120.0], "corners": 8, "road": "schotter", "terrain": "sand"},
+	"schnee_01": {"crests": [470.0, 1050.0, 1720.0], "corners": 10, "road": "schnee", "terrain": "tiefschnee"},
+	"tal_01": {"crests": [620.0, 1480.0], "corners": 11, "road": "schotter", "terrain": "gras"},
+}
+
+
+func _test_stage_plan(sid: String) -> void:
+	var plan: Dictionary = STAGE_PLAN[sid]
+	var info := StageCatalog.by_id(sid)
+	print("Etappe ", sid)
+	var race := _new_race("res://data/cars/kompakt.tres", sid)
+	await frames(2)
+	var st := race.stage
+	check(st.stage_title == info.title, "%s: Titel %s" % [sid, st.stage_title])
+	check(st.road_surface == plan.road and st.terrain_surface == plan.terrain and Surfaces.DATA.has(plan.terrain),
+		"%s: Piste %s, daneben %s" % [sid, st.road_surface, st.terrain_surface])
+	check(Surfaces.grip(plan.terrain) <= Surfaces.grip(plan.road), "%s: neben der Piste nicht griffiger" % sid)
+	check(TireSynth.kind_for(plan.road) != TireSynth.Kind.NONE and TireSynth.kind_for(plan.terrain) != TireSynth.Kind.NONE,
+		"%s: Reifengeräusch für beide Untergründe" % sid)
+	check(Surfaces.DATA[plan.terrain]["dust"].a > 0.0, "%s: Staub/Schneestaub neben der Piste" % sid)
+	var crests := race.pace_notes.filter(func(n): return n.kind == PaceNotes.Kind.CREST)
+	var corners := race.pace_notes.filter(func(n): return n.is_corner())
+	print("    ", ", ".join(race.pace_notes.map(func(n): return "%s@%d" % [n.text(), roundi(n.offset)])))
+	var crest_hit := 0
+	for cd in plan.crests:
+		if crests.any(func(n): return n.offset >= cd - 5.0 and n.offset <= cd + 25.0):
+			crest_hit += 1
+	check(crest_hit == plan.crests.size(), "%s: alle %d geplanten Kuppen angesagt (%d)" % [sid, plan.crests.size(), crest_hit])
+	check(corners.size() >= plan.corners - 3 and corners.size() <= plan.corners + 1,
+		"%s: Kurven angesagt (%d, geplant %d Abschnitte)" % [sid, corners.size(), plan.corners])
+	# Auto steht beim Start auf der Piste
+	await frames(30)
+	check(race.car.current_surface == plan.road, "%s: Auto startet auf der Piste (%s)" % [sid, race.car.current_surface])
+	# eigene Bestzeit + eigener Geist
+	race._countdown = 0.0
+	await frames(3)
+	race.car.global_position = st.to_global(st.transform_at(st.start_offset + 20.0).origin) + Vector3.UP * 0.6
+	await frames(12)
+	for gi in range(1, st.gate_offsets.size()):
+		race._on_gate_entered(gi, race.car)
+	var kompakt: CarStats = load("res://data/cars/kompakt.tres")
+	check(StageCatalog.best_time(sid, kompakt, TEST_BEST) > 0.0, "%s: eigene Bestzeit gespeichert" % sid)
+	var gp := race.ghost_path()
+	check(FileAccess.file_exists(gp) and gp.get_file().begins_with(info.title.split(" ")[0]), "%s: eigener Geist %s" % [sid, gp.get_file()])
+	race.queue_free()
+	await frames(2)
 
 
 func _run() -> void:

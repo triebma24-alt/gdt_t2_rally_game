@@ -37,6 +37,29 @@ STAGES = {
         ],
         crests=[(400, 2.6, 16.0), (760, 2.8, 16.0), (1180, 2.2, 16.0), (1700, 3.0, 17.0), (2120, 2.0, 15.0)],
     ),
+    # Schnee: technisch, mittlere Radien, zwei Haarnadeln, sanfte Kuppen (wenig Grip -> nicht zu schnell)
+    "schnee_01": dict(
+        seed=37,
+        height_amp=8.0,
+        segments=[
+            ("G", 130), ("L", 55, 70), ("G", 110), ("R", 80, 50), ("L", 45, 85), ("G", 160),
+            ("R", 150, 22), ("G", 120), ("L", 60, 65), ("R", 35, 140), ("G", 180), ("L", 90, 45),
+            ("G", 100), ("R", 55, 80), ("G", 140), ("L", 140, 24), ("G", 130), ("R", 40, 110),
+            ("G", 160),
+        ],
+        crests=[(470, 1.8, 16.0), (1050, 2.2, 16.0), (1720, 2.0, 16.0)],
+    ),
+    # Tal: fließende Kurvenfolgen mit großen Radien zwischen Wiesen, eine Kehre, zwei Kuppen
+    "tal_01": dict(
+        seed=47,
+        height_amp=6.0,
+        segments=[
+            ("G", 140), ("R", 45, 120), ("L", 50, 110), ("R", 40, 130), ("G", 160), ("L", 70, 85),
+            ("R", 60, 95), ("G", 120), ("L", 30, 200), ("G", 140), ("R", 120, 32), ("G", 110),
+            ("L", 55, 100), ("R", 50, 110), ("L", 45, 120), ("G", 150), ("R", 70, 75), ("G", 170),
+        ],
+        crests=[(620, 2.4, 16.0), (1480, 2.6, 16.0)],
+    ),
 }
 
 STEP = 2.0          # Abtastung der Rohlinie in Metern (waagerechter Abstand, exakt gleichmäßig)
