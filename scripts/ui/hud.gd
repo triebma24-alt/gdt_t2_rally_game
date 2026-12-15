@@ -366,6 +366,8 @@ func _build_pause_menu() -> void:
 	cd.follow = _pause_box
 	_pause.add_child(cd)
 	_anchor(cd, Vector2(1.0, 0.5), Rect2(-330, -200, 300, 400))
+	cd.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # breiter Text wächst nach links, nicht aus dem Bild
+	cd.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_settings = SettingsMenu.new()
 	_settings.name = "EinstellungsMenue"
 	_settings.closed.connect(_on_settings_closed)
