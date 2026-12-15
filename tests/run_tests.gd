@@ -1037,11 +1037,12 @@ func _http(port: int, method: String, path: String, raw := "") -> Dictionary:
 		await frames(1)
 		t += 1
 		peer.poll()
+		# Godot meldet „getrennt“ erst, wenn keine Bytes mehr anstehen -> nichts geht verloren
+		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
 		var n := peer.get_available_bytes()
 		if n > 0:
 			buf.append_array(peer.get_data(n)[1])
-		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-			break
 	var text := buf.get_string_from_utf8()
 	var head := text.get_slice("\r\n\r\n", 0)
 	return {"code": int(head.get_slice(" ", 1)) if head != "" else -1, "head": head, "body": text.substr(head.length() + 4)}

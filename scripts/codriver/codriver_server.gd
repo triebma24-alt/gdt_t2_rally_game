@@ -208,9 +208,11 @@ func _process(_delta: float) -> void:
 		if st == StreamPeerTCP.STATUS_CONNECTED:
 			var n := peer.get_available_bytes()
 			if n > 0:
-				var res := peer.get_data(mini(n, MAX_REQUEST))
-				if res[0] == OK:
-					c.buf.append_array(res[1])
+				# alles abholen (ungelesene Bytes beim Schließen würden die Antwort per RST verwerfen),
+				# aber nur bis zur Grenze puffern
+				var res := peer.get_data(n)
+				if res[0] == OK and c.buf.size() < MAX_REQUEST:
+					c.buf.append_array((res[1] as PackedByteArray).slice(0, MAX_REQUEST - c.buf.size()))
 		var buf: PackedByteArray = c.buf
 		var head_end := _find_header_end(buf)
 		var done := false
