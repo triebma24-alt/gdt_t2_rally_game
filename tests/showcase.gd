@@ -7,10 +7,11 @@ extends Node
 ## Schreibt nichts in die echten Einstellungen/Bestzeiten (nur user://showcase_*).
 
 const CLIPS := {
-	# Etappe, Auto, Startpunkt in m (-1 = normaler Start mit Countdown, -2 = Start ohne Countdown), Anfangstempo m/s
+	# Etappe, Auto, Startpunkt in m (-1 = normaler Start mit Countdown, -2 = Start ohne Countdown,
+	# -3 = 120 m vor dem Ziel, -4 = 70 m vor der ersten engen Kurve ab 300 m), Anfangstempo m/s
 	"menue": {},
 	"start": {"stage": "wald_01", "car": "kompakt", "offset": -1.0, "speed": 0.0},
-	"drift": {"stage": "wald_01", "car": "turbo", "offset": 360.0, "speed": 20.0},
+	"drift": {"stage": "wald_01", "car": "turbo", "offset": -4.0, "speed": 19.0},  # -4 = vor der ersten engen Kurve
 	"cockpit": {"stage": "wueste_01", "car": "kompakt", "offset": 860.0, "speed": 22.0},
 	"sprung": {"stage": "wueste_01", "car": "turbo", "offset": 300.0, "speed": 30.0},
 	"schnee": {"stage": "schnee_01", "car": "turbo", "offset": 500.0, "speed": 18.0},
@@ -56,7 +57,14 @@ func _ready() -> void:
 	race.car.player_controlled = false
 	if c.offset != -1.0:
 		race._countdown = 0.0
-	var start_at: float = race.stage.finish_offset - 120.0 if c.offset == -3.0 else c.offset
+	var start_at: float = c.offset
+	if c.offset == -3.0:
+		start_at = race.stage.finish_offset - 120.0
+	elif c.offset == -4.0:
+		for n in race.pace_notes:
+			if n.offset > 300.0 and n.is_corner() and n.grade <= 3:
+				start_at = n.offset - 70.0
+				break
 	if start_at >= 0.0:
 		var xf := race.stage.transform_at(start_at)
 		race.car.place_at(xf.translated(Vector3(0, 0.9, 0)))
@@ -129,6 +137,10 @@ func _drive() -> void:
 		target *= 0.92  # etwas langsamer als der Geist (Turbo), damit er sichtbar davonzieht
 	car.throttle_input = 1.0 if car.forward_speed < target else 0.0
 	car.brake_input = 1.0 if car.forward_speed > target + 4.0 else 0.0
-	if clip in ["drift", "schnee"] and bend > 0.55 and car.forward_speed > 14.0 and t > _handbrake_until + 1.2:
-		_handbrake_until = t + 0.45
+	# Handbremse am Kurveneingang enger Kurven (Stufe ≤ 4): Heck kommt, Staub fliegt
+	if clip in ["drift", "schnee"]:
+		for n in PaceNotes.upcoming(race.pace_notes, off - 2.0, 1):
+			if n.offset - off < 6.0 and n.grade <= 4 and n.is_corner() and not _done.has(n):
+				_done[n] = true
+				_handbrake_until = t + 0.7
 	car.handbrake_input = t < _handbrake_until

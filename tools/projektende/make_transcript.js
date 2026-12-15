@@ -9,13 +9,14 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { spawnSync } = require("child_process");
+const { spawnSync, execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const SRC = path.join(ROOT, "docs", "SESSION_LOG.md");
 const BUILD = path.join(ROOT, "build", "projektende");
 const OUT_DIR = path.join(ROOT, "docs", "projektende");
-const NAME = "snake-garden-transkript";
+const NAME = "rallye-spiel-transkript";
+const GIT = process.env.GIT || "D:/Claude/THG/claude-projekt/git/cmd/git.exe";
 const SOFFICE = process.env.SOFFICE || "D:/Claude/THG/claude-projekt/libreoffice/program/soffice.com";
 const PROFILE = "file:///D:/Claude/THG/claude-projekt/libreoffice-profile";
 
@@ -109,6 +110,7 @@ function body(blocks) {
 		const style = h.level === 2 ? "Toc1" : "Toc2";
 		x += `<text:p text:style-name="${style}"><text:a xlink:type="simple" xlink:href="#${h.id}">${inline(h.lines[0], false)}</text:a></text:p>\n`;
 	}
+	x += `<text:p text:style-name="Toc1"><text:a xlink:type="simple" xlink:href="#anhang">Anhang – Projektverlauf (ADRs, Commits)</text:a></text:p>\n`;
 	x += `<text:p text:style-name="PageBreak"/>\n`;
 
 	let firstH1 = true;
@@ -181,15 +183,15 @@ function titlePage(stats) {
 	const today = new Date().toISOString().slice(0, 10);
 	return `
 <text:p text:style-name="CoverSpace"/>
-<text:p text:style-name="CoverTitle">Snake Garden</text:p>
+<text:p text:style-name="CoverTitle">Rallye Spiel</text:p>
 <text:p text:style-name="CoverSub">Sitzungstranskript der Entwicklung mit Claude Code</text:p>
-<text:p text:style-name="CoverMeta">Godot 4.8 · Version 1.0.0 · Stand ${today}</text:p>
+<text:p text:style-name="CoverMeta">Offline-Rallye in Low-Poly-3D · Godot 4.8 · Stand ${today}</text:p>
 <text:p text:style-name="CoverMeta">${stats.sessions} Sitzungen · ${stats.sections} Abschnitte · ${stats.user} User-Eingaben · ${stats.cmd} Befehle/MCP-Aufrufe · ${stats.claude} Claude-Einträge</text:p>
 <text:p text:style-name="CoverSpaceSmall"/>
 <text:p text:style-name="LegendTitle">Legende – jede Kategorie hat ihre eigene Schrift</text:p>
 ${legend()}
 <text:p text:style-name="CoverSpaceSmall"/>
-<text:p text:style-name="CoverNote">Quelle: docs/SESSION_LOG.md im Repository github.com/triebma24-alt/clde_hme. Erzeugt mit tools/projektende/make_transcript.js.</text:p>
+<text:p text:style-name="CoverNote">Quelle: docs/SESSION_LOG.md, docs/adr/ und der Git-Verlauf im Repository github.com/triebma24-alt/gdt_t2_rally_game. Erzeugt mit tools/projektende/make_transcript.js.</text:p>
 <text:p text:style-name="PageBreak"/>
 `;
 }
@@ -239,18 +241,18 @@ function document(blocks) {
 		categoryStyles("User", USER),
 		categoryStyles("Cmd", CMD),
 		categoryStyles("Claude", CLAUDE),
-		para("H1", { font: "Liberation Sans", size: "17pt", weight: "bold", color: "#2f5a1c", mt: "0.2cm", mb: "0.25cm", keep: true, extra: 'fo:border-bottom="0.06cm solid #aad75a"' }),
-		para("H2", { font: "Liberation Sans", size: "12.5pt", weight: "bold", color: "#3d6a22", mt: "0.45cm", mb: "0.05cm", keep: true }),
-		para("TocTitle", { font: "Liberation Sans", size: "17pt", weight: "bold", color: "#2f5a1c", mb: "0.3cm" }),
-		para("Toc1", { font: "Liberation Sans", size: "11pt", weight: "bold", color: "#2f5a1c", mt: "0.2cm", mb: "0.05cm" }),
+		para("H1", { font: "Liberation Sans", size: "17pt", weight: "bold", color: "#8a3f0c", mt: "0.2cm", mb: "0.25cm", keep: true, extra: 'fo:border-bottom="0.06cm solid #e8892b"' }),
+		para("H2", { font: "Liberation Sans", size: "12.5pt", weight: "bold", color: "#a24d12", mt: "0.45cm", mb: "0.05cm", keep: true }),
+		para("TocTitle", { font: "Liberation Sans", size: "17pt", weight: "bold", color: "#8a3f0c", mb: "0.3cm" }),
+		para("Toc1", { font: "Liberation Sans", size: "11pt", weight: "bold", color: "#8a3f0c", mt: "0.2cm", mb: "0.05cm" }),
 		para("Toc2", { font: "Liberation Sans", size: "10pt", ml: "0.6cm", mb: "0.02cm" }),
 		para("CoverSpace", { mt: "4.5cm" }),
 		para("CoverSpaceSmall", { mt: "1.2cm" }),
-		para("CoverTitle", { font: "Liberation Sans", size: "40pt", weight: "bold", color: "#2f5a1c", align: "center", mb: "0.2cm" }),
-		para("CoverSub", { font: "Liberation Serif", size: "17pt", style: "italic", color: "#3d6a22", align: "center", mb: "0.6cm" }),
+		para("CoverTitle", { font: "Liberation Sans", size: "40pt", weight: "bold", color: "#8a3f0c", align: "center", mb: "0.2cm" }),
+		para("CoverSub", { font: "Liberation Serif", size: "17pt", style: "italic", color: "#a24d12", align: "center", mb: "0.6cm" }),
 		para("CoverMeta", { font: "Liberation Sans", size: "10.5pt", color: "#555555", align: "center", mb: "0.1cm" }),
 		para("CoverNote", { font: "Liberation Sans", size: "9pt", color: "#777777", align: "center" }),
-		para("LegendTitle", { font: "Liberation Sans", size: "12pt", weight: "bold", color: "#2f5a1c", mb: "0.1cm" }),
+		para("LegendTitle", { font: "Liberation Sans", size: "12pt", weight: "bold", color: "#8a3f0c", mb: "0.1cm" }),
 		para("Footer", { font: "Liberation Sans", size: "8.5pt", color: "#777777", align: "center" }),
 		para("LabelP", { font: "Liberation Sans", size: "8pt", mt: "0.07cm", mb: "0cm" }),
 		`<style:style style:name="PageBreak" style:family="paragraph"><style:paragraph-properties fo:break-after="page"/></style:style>`,
@@ -272,8 +274,8 @@ function document(blocks) {
  xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
  office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
 <office:meta>
- <dc:title>Snake Garden – Sitzungstranskript</dc:title>
- <dc:subject>Entwicklung von Snake Garden (Godot 4.8) mit Claude Code</dc:subject>
+ <dc:title>Rallye Spiel – Sitzungstranskript</dc:title>
+ <dc:subject>Entwicklung des Rallye Spiels (Godot 4.8) mit Claude Code</dc:subject>
  <meta:initial-creator>Max mit Claude Code</meta:initial-creator>
  <dc:language>de-DE</dc:language>
 </office:meta>
@@ -296,15 +298,42 @@ function document(blocks) {
 </office:automatic-styles>
 <office:master-styles>
  <style:master-page style:name="Standard" style:page-layout-name="pm1">
-  <style:footer><text:p text:style-name="Footer">Snake Garden – Sitzungstranskript · Seite <text:page-number text:select-page="current"/> von <text:page-count/></text:p></style:footer>
+  <style:footer><text:p text:style-name="Footer">Rallye Spiel – Sitzungstranskript · Seite <text:page-number text:select-page="current"/> von <text:page-count/></text:p></style:footer>
  </style:master-page>
 </office:master-styles>
 <office:body><office:text>
 ${titlePage(stats)}
 ${body(blocks)}
+${appendix()}
 </office:text></office:body>
 </office:document>
 `;
+}
+
+/** Anhang „Projektverlauf“: alle ADRs (Titel + Status) und alle Commits (Datum, Kurz-Hash, Betreff). */
+function appendix() {
+	let x = `<text:p text:style-name="PageBreak"/>\n<text:h text:style-name="H1" text:outline-level="1"><text:bookmark text:name="anhang"/>Anhang – Projektverlauf</text:h>\n`;
+	x += `<text:h text:style-name="H2" text:outline-level="2">A.1 Architekturentscheidungen (docs/adr/)</text:h>\n`;
+	const adrDir = path.join(ROOT, "docs", "adr");
+	const adrs = fs.readdirSync(adrDir).filter((f) => /^\d{4}-.*\.md$/.test(f) && !f.startsWith("0000"));
+	x += tableOpen("claude");
+	for (const f of adrs) {
+		const md = fs.readFileSync(path.join(adrDir, f), "utf8");
+		const title = (/^#\s+(.*)$/m.exec(md) || [, f])[1].replace(/`/g, "");
+		const status = ((/\*\*Status:\*\*\s*(.*)$/m.exec(md) || [, ""])[1]).trim();
+		const date = ((/\*\*Datum:\*\*\s*(.*)$/m.exec(md) || [, ""])[1]).trim();
+		x += row("claude", [{ xml: `<text:span text:style-name="Bold">${esc(title)}</text:span>` + (status || date ? ` – ${esc([status, date].filter(Boolean).join(", "))}` : "") }]);
+	}
+	x += `</table:table>\n`;
+	let log = [];
+	try {
+		log = execFileSync(GIT, ["-C", ROOT, "log", "--reverse", "--date=short", "--format=%ad %h %s"], { encoding: "utf8" }).trim().split("\n");
+	} catch (e) {
+		log = ["(Git-Verlauf nicht verfügbar)"];
+	}
+	x += `<text:h text:style-name="H2" text:outline-level="2">A.2 Commit-Verlauf (${log.length} Commits, älteste zuerst)</text:h>\n`;
+	x += tableOpen("cmd") + row("cmd", log.map((l) => ({ xml: esc(l) }))) + `</table:table>\n`;
+	return x;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -108,3 +108,15 @@ echo "file '99-ende.mp4'" >> "$LIST"
 echo "=== Schnitt -> $OUT"
 "$FFMPEG" -hide_banner -loglevel error -y -f concat -safe 0 -i "$LIST" -c copy -movflags +faststart "$OUT"
 ls -l "$OUT"
+
+# Standbilder für Präsentation und Repo (docs/screenshots, 1600×900 aus den 1920×1080-Rohaufnahmen)
+SHOTS="$ROOT/docs/screenshots"
+mkdir -p "$SHOTS"
+for spec in menue_etappe:menue:3.0 menue_fahrzeug:menue:8.6 wald_start:start:4.6 wald_drift:drift:4.0 \
+	wueste_cockpit:cockpit:4.0 wueste_kuppe:sprung:3.2 schnee:schnee:3.0 tal_geist:geist:7.0 \
+	tal_beifahrer:beifahrer:3.5 ziel:ziel:6.5; do
+	IFS=':' read -r file clip at <<< "$spec"
+	"$FFMPEG" -hide_banner -loglevel error -y -ss "$at" -i "$clip.avi" -frames:v 1 -vf "scale=1600:900:flags=lanczos" "$SHOTS/$file.png"
+done
+cp handy-1.png handy-2.png "$SHOTS/"
+ls "$SHOTS"

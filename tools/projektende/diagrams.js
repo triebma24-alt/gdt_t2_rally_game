@@ -5,9 +5,12 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const OUT = path.join(ROOT, "docs", "projektende", "diagramme");
+const GIT = process.env.GIT || "D:/Claude/THG/claude-projekt/git/cmd/git.exe";
+const COMMITS = (() => { try { return execFileSync(GIT, ["-C", ROOT, "rev-list", "--count", "HEAD"], { encoding: "utf8" }).trim(); } catch { return "?"; } })();
 
 const C = {
 	ink: "#22262b", muted: "#5d6670", accent: "#e8892b",
@@ -113,7 +116,7 @@ const docs = {};
 	const stats = box(40, car.b + 40, 380, { st: "Resource", name: "CarStats", col: C.car,
 		lines: ["id, display_name, Bewertungen 1–5", "Motor, Getriebe, Grip, Antrieb", "liveries: Array[CarLivery]"] });
 	const cat = box(40, stats.b + 30, 380, { st: "statisch", name: "CarCatalog", col: C.core, lines: ["PATHS (data/cars/*.tres)"], ops: ["all(), by_id(id)"] });
-	const stage = box(1400, 90, 460, { st: "Node3D (@tool)", name: "StageBuilder", col: C.stage,
+	const stage = box(1400, 90, 460, { st: "Node3D", name: "StageBuilder", col: C.stage,
 		lines: ["curve: Curve3D (Path3D „Mittellinie“)", "road_surface, gate_offsets", "Gelände, Fahrbahn, Tore, Zäune,", "Bäume, Felsen, Deko (MultiMesh)"],
 		ops: ["transform_at(offset)", "closest_offset(pos)", "«signal» gate_entered(i, body)"] });
 	const scat = box(1400, stage.b + 40, 460, { st: "statisch", name: "StageCatalog", col: C.core, lines: ["wald_01, wueste_01, schnee_01, tal_01"], ops: ["all(), by_id(id)"] });
@@ -143,7 +146,7 @@ const docs = {};
 	// Kern (statisch) unten
 	const y4 = Math.max(cs.b, qr.b, page.b, cp.b) + 80;
 	const core = [["Settings", "user://settings.cfg"], ["InputSetup", "Aktionen, 2 Tasten"], ["Surfaces", "Grip, Rollwid., Staub"], ["Toon", "Shader + Kontur"], ["UiStyle", "Farben, Knöpfe"], ["AudioSetup", "Busse"]];
-	const cw = 290, cg = 22;
+	const cw = 282, cg = 22;
 	const coreBoxes = core.map(([n, d], i) => box(40 + i * (cw + cg), y4, cw, { st: "statisch", name: n, col: C.core, lines: [d] }));
 	p.push(frame(24, y4 - 40, core.length * (cw + cg) - cg + 32, coreBoxes[0].h + 56, "Kern – statische Hilfsklassen (scripts/core, ui_style, audio_setup)", C.core[1]));
 	p.push(frame(24, 50, 412, cat.b - 50 + 16, "scripts/vehicle", C.car[1]));
@@ -164,7 +167,7 @@ const docs = {};
 	l.push(link([[ghost.cx, ghost.b], [ghost.cx, gd.y]], "assoc", "", null));
 	// Race nutzt PaceNotes; Server liest Race
 	const gx = au.r + 14, sx = au.r + 28;
-	l.push(link([[race.r, race.b - 40], [gx, race.b - 40], [gx, pn.y + 26], [pn.x, pn.y + 26]], "dep", "generate()", [gx - 6, pn.y + 18, "end"]));
+	l.push(link([[race.r, race.b - 40], [gx, race.b - 40], [gx, pn.y + 26], [pn.x, pn.y + 26]], "dep", "generate()", [race.r + 12, race.b - 48, "start"]));
 	l.push(link([[stage.cx, stage.b], [stage.cx, scat.y]], "dep", "", null));
 	l.push(link([[srv.x, srv.y + 26], [sx, srv.y + 26], [sx, race.b + 22], [race.r - 24, race.b + 22], [race.r - 24, race.b]], "signal", "Status lesen · Signal", [race.r - 14, race.b + 16, "start"]));
 	l.push(link([[cp.r, cp.cy], [srv.x, cp.cy]], "dep", "url(), QR", [(cp.r + srv.x) / 2, cp.cy - 8]));
@@ -180,57 +183,74 @@ const docs = {};
 // 2. Szenenbaum zur Laufzeit (Rennen)
 {
 	const W = 1800, p = [];
-	const node = (x, y, name, type, col, w = 300) => box(x, y, w, { st: type, name, col, nameSize: 18 });
-	const edge = (a, b) => `<path d="M${a.x + 24},${a.b} L${a.x + 24},${b.cy} L${b.x},${b.cy}" fill="none" stroke="${C.muted}" stroke-width="1.8"/>`;
-	const root = node(40, 70, "root (Window)", "Viewport", C.core, 280);
-	const bf = node(380, 70, "Beifahrer", "CoDriverServer · optional", C.cd, 330);
-	const rn = node(100, 170, "Rennen", "Race · race.tscn", C.race, 280);
-	const kids = [
-		["Etappe (wald_01 …)", "StageBuilder · stages/*.tscn", C.stage],
-		["Auto", "Car · RigidBody3D", C.car],
-		["CarEffects", "Node3D · Partikel", C.car],
-		["CarAudio", "Node · Synth + Sfx", C.audio],
-		["Kamera", "CameraRig · Camera3D", C.race],
-		["Hud", "CanvasLayer", C.ui],
-		["GhostCar", "Node3D · optional", C.race],
-	];
-	let y = rn.b + 26;
-	const kb = kids.map(([n, t, c]) => { const b = node(170, y, n, t, c, 320); y = b.b + 16; return b; });
-	p.push(root.svg, bf.svg, rn.svg, ...kb.map((b) => b.svg));
-	p.push(edge(root, rn), `<path d="M${root.r},${root.cy} L${bf.x},${bf.cy}" fill="none" stroke="${C.muted}" stroke-width="1.8"/>`);
-	kb.forEach((b) => p.push(edge(rn, b)));
-	// Details rechts
-	const detail = (b, x, items, col) => {
-		let yy = b.y - 6;
-		const out = [];
-		for (const [n, t] of items) {
-			const d = node(x, yy, n, t, col, 330);
-			out.push(d);
-			yy = d.b + 10;
+	const NW = 330, IND = 60, GAP = 12;
+	const node = (x, y, name, type, col, w = NW) => box(x, y, w, { st: type, name, col, nameSize: 18 });
+	const line = (pts) => `<path d="${pts.map((q, i) => `${i ? "L" : "M"}${q[0]},${q[1]}`).join(" ")}" fill="none" stroke="${C.muted}" stroke-width="1.8"/>`;
+	/** Eingerückte Liste (Explorer-Stil): Kinder unter dem Eltern-Knoten, Linie von dessen linker Kante. */
+	function tree(parent, x, y, items) {
+		let yy = y, last = null;
+		for (const it of items) {
+			const b = node(x, yy, it.n, it.t, it.c);
+			p.push(b.svg);
+			p.push(line([[parent.x + 24, b.cy], [b.x, b.cy]]));
+			last = b;
+			yy = b.b + GAP;
+			if (it.k) yy = tree(b, x + IND, yy, it.k) ;
 		}
-		p.push(...out.map((d) => d.svg));
-		p.push(`<path d="M${b.r},${b.cy} L${x - 30},${b.cy} L${x - 30},${out[out.length - 1].cy}" fill="none" stroke="${C.muted}" stroke-width="1.8"/>`);
-		out.forEach((d) => p.push(`<path d="M${x - 30},${d.cy} L${x},${d.cy}" fill="none" stroke="${C.muted}" stroke-width="1.8"/>`));
-		return out;
-	};
-	const st = detail(kb[0], 590, [["Mittellinie", "Path3D · Curve3D (.tres)"], ["Gelaende", "Kacheln · Trimesh"], ["Fahrbahn + Kollision", "Mesh · surface=…"], ["Tor_0 … Tor_n", "Area3D · Start/CP/Ziel"], ["Zaeune, Baeume, Felsen", "StaticBody3D"], ["Deko", "MultiMesh · ohne Kollision"], ["Umgebung, Sonne", "WorldEnvironment · Licht"]], C.stage);
-	const hx = 1000;
-	const hd = detail(kb[5], hx + 0, [["Zeit / Tacho / Fortschritt", "Panel · Label"], ["Pace-Panel", "PaceIcon × 2"], ["Bedienungshilfe", "PanelContainer"], ["Pausenmenü", "SettingsMenu · CoDriverPanel"]], C.ui);
-	const cr = detail(kb[1], hx + 0, [["Modell", "GLB aus Blender · Toon"], ["4 Räder", "Raycast + Federung"]], C.car);
-	p.push(text(40, 38, "Szenenbaum zur Laufzeit – Rennen (Knoten werden in Race._ready() erzeugt)", "big"));
-	p.push(text(1360, 120, "Hauptmenü: Hauptmenue (MainMenu)", "note"));
-	p.push(text(1360, 142, "→ CarSelectMenu, SettingsMenu, CoDriverPanel", "note"));
-	p.push(text(1360, 164, "Wechsel per change_scene_to_file()", "note"));
-	p.push(text(1360, 196, "„Beifahrer“ hängt an root und", "note"));
-	p.push(text(1360, 218, "überlebt so den Szenenwechsel.", "note"));
-	const H = Math.max(kb[kb.length - 1].b, st[st.length - 1].b, hd[hd.length - 1].b) + 30;
+		p.push(line([[parent.x + 24, parent.b], [parent.x + 24, last.cy]]));
+		return yy;
+	}
+	const root = node(40, 70, "root (Window)", "Viewport", C.core, 280);
+	const bf = node(400, 70, "Beifahrer", "CoDriverServer · optional, ADR 0014", C.cd, 380);
+	p.push(root.svg, bf.svg, line([[root.r, root.cy], [bf.x, bf.cy]]));
+	const rn = node(100, 160, "Rennen", "Race · scenes/race.tscn", C.race, 300);
+	p.push(rn.svg, line([[root.x + 24, root.b], [root.x + 24, rn.cy], [rn.x, rn.cy]]));
+	const left = tree(rn, 170, rn.b + 20, [
+		{ n: "Etappe (wald_01 …)", t: "StageBuilder · scenes/stages/*.tscn", c: C.stage, k: [
+			{ n: "Mittellinie", t: "Path3D · Curve3D (.tres)", c: C.stage },
+			{ n: "Gelaende", t: "Kacheln · Trimesh-Kollision", c: C.stage },
+			{ n: "Fahrbahn + Kollision", t: "Mesh · Metadatum surface", c: C.stage },
+			{ n: "Tor_0 … Tor_n", t: "Area3D · Start / CP / Ziel", c: C.stage },
+			{ n: "Zaeune, Baeume, Felsen", t: "StaticBody3D", c: C.stage },
+			{ n: "Deko", t: "MultiMesh · ohne Kollision", c: C.stage },
+			{ n: "Umgebung, Sonne", t: "WorldEnvironment · Licht", c: C.stage },
+		] },
+	]);
+	// rechte Spalte: übrige Kinder von „Rennen“ – Linie oben herum
+	const RX = 900;
+	const items = [
+		{ n: "Auto", t: "Car · RigidBody3D", c: C.car, k: [
+			{ n: "Modell", t: "GLB aus Blender · Toon-Material", c: C.car },
+			{ n: "4 Räder", t: "Raycast + Federung, Reibkreis", c: C.car },
+		] },
+		{ n: "CarEffects", t: "Node3D · Staub-Partikel", c: C.car },
+		{ n: "CarAudio", t: "Node · EngineSynth, TireSynth, Sfx", c: C.audio },
+		{ n: "Kamera", t: "CameraRig · Camera3D", c: C.race },
+		{ n: "Hud", t: "CanvasLayer", c: C.ui, k: [
+			{ n: "Zeit / Tacho / Fortschritt", t: "Panel · Label", c: C.ui },
+			{ n: "Pace-Panel", t: "PaceIcon × 2", c: C.ui },
+			{ n: "Bedienungshilfe", t: "PanelContainer", c: C.ui },
+			{ n: "Pausenmenü", t: "SettingsMenu · CoDriverPanel", c: C.ui },
+		] },
+		{ n: "GhostCar", t: "Node3D · optional", c: C.race },
+	];
+	const spine = { x: RX - 60, b: rn.b + 20 };
+	p.push(line([[rn.r, rn.cy], [spine.x + 24, rn.cy], [spine.x + 24, spine.b]]));
+	const right = tree({ x: spine.x, b: spine.b }, RX, rn.b + 20, items);
+	p.push(text(40, 38, "Szenenbaum zur Laufzeit – Rennen (Knoten entstehen in Race._ready())", "big"));
+	p.push(text(1340, 110, "Hauptmenü: Hauptmenue (MainMenu)", "note"));
+	p.push(text(1340, 132, "→ CarSelectMenu, SettingsMenu, CoDriverPanel", "note"));
+	p.push(text(1340, 154, "Wechsel per change_scene_to_file()", "note"));
+	p.push(text(1340, 186, "„Beifahrer“ hängt direkt an root und", "note"));
+	p.push(text(1340, 208, "überlebt so den Wechsel Menü ↔ Rennen.", "note"));
+	const H = Math.max(left, right) + 20;
 	docs.szenenbaum = svgDoc("Rallye Spiel – Szenenbaum", W, H, p.join("\n"));
 }
 
 // ---------------------------------------------------------------------------------------------
 // 3. Arbeitsweise mit Claude Code (Kreislauf je Baustein)
 {
-	const W = 1800, H = 820, p = [];
+	const W = 1800, H = 680, p = [];
 	const step = (x, y, name, lines, col, w = 330) => box(x, y, w, { name, lines, col, nameSize: 20, mono: false });
 	const s1 = step(60, 110, "1  Auftrag des Users", ["Ziel + Rahmen im Chat", "z. B. „Handy-Beifahrer, nur LAN“"], C.user);
 	const s2 = step(500, 110, "2  Konzept + ADR", ["Rückfragen bei echten Entscheidungen", "ADR in docs/adr/ (Kontext, Alternativen)"], C.claude);
@@ -254,7 +274,7 @@ const docs = {};
 		p.push(text(96 + i * 520, H - 114, t, "txt"));
 	});
 	p.push(text(60, H - 70, "Regeln aus CLAUDE.md: Godot nur mit GODOT_MCP_RUNTIME=0 · keine fremden Assets · Downloads/Commits/Pushes nur nach OK · jede Sitzung protokolliert", "note"));
-	p.push(text(60, H - 44, "11 Sitzungsabschnitte · 14 ADRs · 70 Commits in 2 Tagen (14.–15.12.2026)", "note"));
+	p.push(text(60, H - 44, `11 Sitzungsabschnitte · 14 ADRs · ${COMMITS} Commits in 2 Tagen (14.–15.12.2026)`, "note"));
 	docs.workflow = svgDoc("Arbeitsweise mit Claude Code", W, H, p.join("\n"));
 }
 
@@ -278,8 +298,8 @@ const docs = {};
 	const qr = box(720, srv.b + 50, 470, { st: "Hauptmenü / Pause", name: "CoDriverPanel + QrCode", col: C.ui, nameSize: 20, lines: ["http://192.168.x.y:8765/?t=<token>", "QR: Byte-Modus, Stufe M, Version 1–6"] });
 	p.push(srv.svg, race.svg, hud.svg, qr.svg);
 	p.push(link([[360, 250], [srv.x, 250]], "net", "HTTP-Polling ~7×/s (WLAN)", [540, 238]));
-	p.push(link([[srv.x, 320], [360, 320]], "net", "JSON", [540, 344]));
-	p.push(link([[360, 560], [600, 560], [600, 400], [srv.x, 400]], "net", "Note antippen → POST", [470, 586]));
+	p.push(link([[srv.x, 290], [360, 290]], "net", "JSON", [540, 314]));
+	p.push(link([[360, 560], [600, 560], [600, 340], [srv.x, 340]], "net", "Note antippen → POST", [470, 586]));
 	p.push(link([[srv.r, race.y + 60], [race.x, race.y + 60]], "signal", "status_data()", [(srv.r + race.x) / 2, race.y + 50]));
 	p.push(link([[srv.r, race.y + 120], [race.x, race.y + 120]], "assoc", "send_signal()", [(srv.r + race.x) / 2, race.y + 144]));
 	p.push(link([[race.cx, race.b], [race.cx, hud.y]], "assoc", "", null));
@@ -300,18 +320,18 @@ const docs = {};
 	const tr = b(40, 470, "Godot-Tests", ["run_tests.tscn · autopilot.tscn", "showcase.tscn (Video)"], C.race);
 	const glb = b(480, 110, "assets/models/*.glb", ["Autos, Bäume, Felsen, Kakteen …", "Materialnamen = Toon-Schnittstelle"], C.tool);
 	const crv = b(480, 300, "data/stages/*_kurve.tres", ["Mittellinie, Stützpunkte alle 4 m"], C.tool);
-	const gd = b(920, 200, "Godot 4.8 (Jolt, Forward+)", ["StageBuilder baut die Etappe", "Toon-Shader, synthetischer Ton", "GDScript · 31 Klassen"], C.race, 360);
-	const ff = b(1400, 110, "ffmpeg + Movie Maker", ["Gameplay-Video (MP4)"], C.tool, 360);
-	const lo = b(1400, 280, "LibreOffice + Node.js", ["Transkript (.odt), Präsentation (.odp)", "Kontroll-PDFs"], C.tool, 360);
-	const mcp = b(1400, 450, "Godot-MCP + Browser", ["Sichtprüfung, Screenshots", "Handy-Ansicht (Edge headless)"], C.tool, 360);
+	const gd = b(920, 230, "Godot 4.8 (Jolt, Forward+)", ["StageBuilder baut die Etappe", "Toon-Shader, synthetischer Ton", "GDScript · 31 Klassen"], C.race, 360);
+	const ff = b(1420, 110, "ffmpeg + Movie Maker", ["Gameplay-Video (MP4)"], C.tool, 340);
+	const lo = b(1420, 280, "LibreOffice + Node.js", ["Transkript (.odt), Präsentation (.odp)", "Kontroll-PDFs"], C.tool, 340);
+	const mcp = b(1420, 450, "Godot-MCP + Browser", ["Sichtprüfung, Screenshots", "Handy-Ansicht (Edge headless)"], C.tool, 340);
 	p.push(...[bl, py, tr, glb, crv, gd, ff, lo, mcp].map((x) => x.svg));
 	p.push(link([[bl.r, bl.cy], [glb.x, glb.cy]], "flow"), link([[py.r, py.cy], [crv.x, crv.cy]], "flow"));
-	p.push(link([[glb.r, glb.cy], [880, glb.cy], [880, gd.y + 40], [gd.x, gd.y + 40]], "flow"));
-	p.push(link([[crv.r, crv.cy], [gd.x, crv.cy]], "flow"));
-	p.push(link([[tr.r, tr.cy], [900, tr.cy], [900, gd.b - 20], [gd.x, gd.b - 20]], "dep", "prüfen", [700, tr.cy - 10]));
-	p.push(link([[gd.r, gd.y + 30], [1360, gd.y + 30], [1360, ff.cy], [ff.x, ff.cy]], "flow"));
-	p.push(link([[gd.r, gd.cy], [lo.x, gd.cy]], "flow"));
-	p.push(link([[gd.r, gd.b - 30], [1360, gd.b - 30], [1360, mcp.cy], [mcp.x, mcp.cy]], "flow"));
+	p.push(link([[glb.r, glb.cy], [880, glb.cy], [880, gd.y + 30], [gd.x, gd.y + 30]], "flow"));
+	p.push(link([[crv.r, gd.b - 16], [gd.x, gd.b - 16]], "flow"));
+	p.push(link([[tr.r, tr.cy], [gd.cx, tr.cy], [gd.cx, gd.b]], "dep", "prüfen", [700, tr.cy - 10]));
+	p.push(link([[gd.r, gd.y + 24], [1360, gd.y + 24], [1360, ff.cy], [ff.x, ff.cy]], "flow"));
+	p.push(link([[gd.r, gd.cy], [1385, gd.cy], [1385, lo.cy], [lo.x, lo.cy]], "flow"));
+	p.push(link([[gd.r, gd.b - 20], [1360, gd.b - 20], [1360, mcp.cy], [mcp.x, mcp.cy]], "flow"));
 	p.push(text(40, 48, "Werkzeugkette: Assets, Strecken, Tests und Abschlussunterlagen entstehen per Skript", "big"));
 	p.push(text(40, 78, "Quelle der Wahrheit = Skripte im Repo · keine fremden Assets · alles lokal und portabel (D:\\Claude\\THG\\claude-projekt\\…)", "note"));
 	docs.werkzeugkette = svgDoc("Werkzeugkette", W, H, p.join("\n"));
