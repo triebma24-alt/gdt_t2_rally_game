@@ -18,10 +18,10 @@ echo "=== Geist (Turbo, Tal)"
 GODOT_MCP_RUNTIME=0 "$GODOT" --headless --fixed-fps 120 --path . res://tests/autopilot.tscn -- \
 	auto=turbo etappe=tal_01 geist=user://showcase_tal_turbo.geist | grep -E "AUTOPILOT|Geist"
 
-echo "=== Handy-Ansicht (Echtzeit, Schnee, Turbo)"
+echo "=== Handy-Ansicht (Echtzeit, Tal, Turbo – passend zum Beifahrer-Clip)"
 LOG="$RAW/beifahrer.log"
 GODOT_MCP_RUNTIME=0 "$GODOT" --path . --resolution 1280x720 res://tests/autopilot.tscn -- \
-	auto=turbo etappe=schnee_01 "beifahrer=$PORT" > "$LOG" 2>&1 &
+	auto=turbo etappe=tal_01 "beifahrer=$PORT" > "$LOG" 2>&1 &
 PID=$!
 for _ in $(seq 60); do grep -q "^BEIFAHRER" "$LOG" 2>/dev/null && break; sleep 0.5; done
 URL=$(grep -m1 "^BEIFAHRER" "$LOG" | cut -d' ' -f2)

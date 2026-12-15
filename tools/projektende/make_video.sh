@@ -7,6 +7,7 @@
 # Aufruf im Hauptordner (dort sind die GLBs importiert), Git Bash:
 #   bash tools/projektende/make_video.sh            # alles
 #   bash tools/projektende/make_video.sh schnitt    # nur neu schneiden (Aufnahmen vorhanden)
+#   bash tools/projektende/make_video.sh geist ziel # nur diese Clips neu aufnehmen, dann schneiden
 # Voraussetzungen: Geist-Datei für den Geist-Clip und Handy-Bild build/video/handy.png
 # (beides erzeugt tools/projektende/make_media.sh).
 # GODOT_MCP_RUNTIME=0: läuft auch bei geöffnetem Editor (CLAUDE.md, Godot-Startregeln).
@@ -27,15 +28,15 @@ mkdir -p "$RAW" "$(dirname "$OUT")"
 
 # Name | Sekunden | Bauchbinde (Zeile 1 / Zeile 2)
 CLIPS=(
-	"menue|9.5|Hauptmenü und Fahrzeugwahl|Etappe wählen ◀ ▶ · 3D-Vorschau · Lackierungen"
+	"menue|9.5|Hauptmenü und Fahrzeugwahl|Etappe wählen · 3D-Vorschau · Lackierungen"
 	"start|8|Herbstwald · Kompakt|Countdown · Bedienungshilfe · Pace Notes oben"
 	"drift|8|Herbstwald · Allrad Turbo|Drift mit Handbremse · Staub je Untergrund · Motor- und Reifenton"
 	"cockpit|8|Wüstenpiste · Kompakt|Kamera C: Verfolger ↔ Cockpit"
 	"sprung|6|Wüstenpiste · Allrad Turbo|Kuppe mit voller Fahrt · Landestaub"
 	"schnee|8|Schnee · Allrad Turbo|Wenig Grip, Tiefschnee neben der Piste"
-	"geist|10|Tal · Kompakt gegen Bestzeit-Geist|halbtransparenter Geist der besten Fahrt (10 Hz)"
+	"geist|12|Tal · Kompakt gegen Bestzeit-Geist|halbtransparenter Geist der besten Fahrt (10 Hz)"
 	"beifahrer|9|Tal · Handy-Beifahrer|Live-Karte im Browser · Antippen → Hinweis im Spiel"
-	"ziel|7|Ziel|Zeitnahme · neue Bestzeit"
+	"ziel|9|Ziel|Zeitnahme · neue Bestzeit"
 )
 
 caption() { # $1 = Datei, $2 = Text
@@ -53,6 +54,7 @@ record() { # $1 = Clip, $2 = Bilder
 if [[ "${1:-}" != "schnitt" ]]; then
 	for entry in "${CLIPS[@]}"; do
 		IFS='|' read -r name secs _ _ <<< "$entry"
+		[[ $# -gt 0 && " $* " != *" $name "* ]] && continue
 		record "$name" "$(awk "BEGIN { print int($secs * $FPS + 0.5) }")"
 	done
 fi

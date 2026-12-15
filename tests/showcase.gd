@@ -7,7 +7,7 @@ extends Node
 ## Schreibt nichts in die echten Einstellungen/Bestzeiten (nur user://showcase_*).
 
 const CLIPS := {
-	# Etappe, Auto, Startpunkt (-1 = normaler Start mit Countdown), Anfangstempo m/s
+	# Etappe, Auto, Startpunkt in m (-1 = normaler Start mit Countdown, -2 = Start ohne Countdown), Anfangstempo m/s
 	"menue": {},
 	"start": {"stage": "wald_01", "car": "kompakt", "offset": -1.0, "speed": 0.0},
 	"drift": {"stage": "wald_01", "car": "turbo", "offset": 360.0, "speed": 20.0},
@@ -16,7 +16,7 @@ const CLIPS := {
 	"schnee": {"stage": "schnee_01", "car": "turbo", "offset": 500.0, "speed": 18.0},
 	"geist": {"stage": "tal_01", "car": "kompakt", "offset": -2.0, "speed": 0.0},
 	"beifahrer": {"stage": "tal_01", "car": "turbo", "offset": 520.0, "speed": 20.0},
-	"ziel": {"stage": "wald_01", "car": "turbo", "offset": 1990.0, "speed": 24.0},
+	"ziel": {"stage": "wald_01", "car": "turbo", "offset": -3.0, "speed": 24.0},  # -3 = 120 m vor dem Ziel
 }
 const GHOST_FILE := "user://showcase_tal_turbo.geist"
 
@@ -56,8 +56,9 @@ func _ready() -> void:
 	race.car.player_controlled = false
 	if c.offset != -1.0:
 		race._countdown = 0.0
-	if c.offset >= 0.0:
-		var xf := race.stage.transform_at(c.offset)
+	var start_at: float = race.stage.finish_offset - 120.0 if c.offset == -3.0 else c.offset
+	if start_at >= 0.0:
+		var xf := race.stage.transform_at(start_at)
 		race.car.place_at(xf.translated(Vector3(0, 0.9, 0)))
 		race.car.linear_velocity = -xf.basis.z * c.speed
 		race.camera.snap()
@@ -91,8 +92,6 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	_drive()
-	if OS.get_environment("SHOWCASE_DEBUG") != "":
-		_once("dbg", 4.0, func(): print("DBG ", race.state, " v=", race.car.forward_speed, " time=", race.hud._time.get_parent().get_global_rect(), race.hud._time.get_parent().is_visible_in_tree(), " vp=", get_viewport().get_visible_rect(), " txt=", race.hud._time.text))
 	match clip:
 		"cockpit":
 			_once("cockpit_an", 1.5, func(): race.camera.toggle_mode())
