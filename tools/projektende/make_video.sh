@@ -112,7 +112,7 @@ ls -l "$OUT"
 # Standbilder für Präsentation und Repo (docs/screenshots, 1600×900 aus den 1920×1080-Rohaufnahmen)
 SHOTS="$ROOT/docs/screenshots"
 mkdir -p "$SHOTS"
-for spec in menue_etappe:menue:3.0 menue_fahrzeug:menue:8.6 wald_start:start:4.6 wald_drift:drift:4.0 \
+for spec in menue_etappe:menue:3.0 menue_fahrzeug:menue:8.6 wald_start:start:4.6 wald_drift:drift:5.0 \
 	wueste_cockpit:cockpit:4.0 wueste_kuppe:sprung:3.2 schnee:schnee:3.0 tal_geist:geist:7.0 \
 	tal_beifahrer:beifahrer:3.5 ziel:ziel:6.5; do
 	IFS=':' read -r file clip at <<< "$spec"
