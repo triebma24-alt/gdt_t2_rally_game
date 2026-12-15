@@ -110,6 +110,8 @@ Rally/
 ├── docs/SESSION_LOG.md         # fortlaufendes Sitzungsprotokoll
 ├── docs/screenshots/            # Standbilder (aus make_video.sh)
 ├── docs/projektende/           # Abschlussunterlagen
+├── docs/download/              # Spielanleitung (PDF/ODT) zum Herunterladen; Quelle docs/SPIELANLEITUNG.md
+├── docs/readme/                # Banner + GIF fürs README
 ├── Bilder Anfang/              # Referenzbilder des Vorbilds – NICHT im Repo (.gitignore)
 └── CLAUDE.md
 ```
@@ -121,6 +123,7 @@ Im Hauptordner (Git Bash), Reihenfolge:
    Screenshots. Fenster 1280×720 (größer als der Bildschirm → HUD fehlt im Bild).
 3. `node tools/projektende/diagrams.js` · `node tools/projektende/make_transcript.js` ·
    `node tools/projektende/make_presentation.js` (Node aus `..\nodejs\`)
+   `node tools/projektende/make_manual.js` – Spielanleitung `docs/SPIELANLEITUNG.md` → `docs/download/*.odt/.pdf`
 4. Sichtkontrolle: `..\libreoffice\program\python.exe -I tools/projektende/render_pages.py <pdf> build/x`
 
 ## 5. Arbeitsregeln für Claude

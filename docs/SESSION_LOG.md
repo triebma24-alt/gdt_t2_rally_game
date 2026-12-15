@@ -612,3 +612,24 @@ und wurden für das Rallye Spiel neu geschrieben. Alles ist per Skript reproduzi
 **CLAUDE:** Noch vom User zu prüfen: die `.odp` in LibreOffice Impress (Video abspielen, Folien im
 Vollbild), die `.odt` in Writer (Inhaltsverzeichnis-Links) und der Handy-Beifahrer im echten WLAN
 (Firewall-Freigabe nur für private Netzwerke, QR-Code mit dem Handy scannen).
+
+---
+
+## Sitzung 2l – 2026-12-15 – README und Spielanleitung
+
+> **USER:** Beim Repository noch ein README hinzufügen und verschönern, außerdem eine Anleitung, wie man
+> das Spiel spielen kann (als Download).
+
+`CMD:` ffmpeg: Banner `docs/readme/banner.png` (Drift-Standbild gespiegelt + Titel), `docs/readme/gameplay.gif`
+(4 Szenen aus dem Gameplay-Video, 640 px, 12 fps)
+
+**CLAUDE:** Die Anleitung steht als Markdown in `docs/SPIELANLEITUNG.md` (auf GitHub direkt lesbar) und wird
+mit `node tools/projektende/make_manual.js` zur gestalteten Download-Version
+`docs/download/Rallye-Spiel-Spielanleitung.odt` + `.pdf` (8 Seiten, Bilder eingebettet). Alle Angaben sind
+am Code geprüft: Tastenbelegung (`InputSetup.DEFAULTS`), Pausenmenü, Pace-Note-Stufen, Autos und
+Lackierungen, Etappenlängen (gemessen aus den Mittellinien: 2,20 / 2,19 / 1,93 / 2,03 km).
+Das README ist neu gestaltet: Banner, Badges, GIF, Spielumfang, Steuerung mit Tasten, Startanleitung,
+Download-Kasten für die Anleitung, Klassendiagramm, Entwicklung und Dokumentation.
+
+`CMD:` Sichtkontrolle mit `render_pages.py` → Spaltenbreiten der Tabellen korrigiert (gleiche Stilnamen);
+Linkprüfung README/Anleitung → ADR-Link korrigiert.
