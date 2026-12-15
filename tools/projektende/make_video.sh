@@ -57,6 +57,8 @@ if [[ "${1:-}" != "schnitt" ]]; then
 	done
 fi
 
+# Ab hier im Aufnahmeordner: Pfade in ffmpeg-Filtern (textfile=…) werden von Git Bash nicht umgewandelt
+cd "$RAW"
 ENC=(-c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -r "$FPS" -c:a aac -b:a 160k -ar 48000 -ac 2)
 
 # Titel- und Abspannkarte (Text auf dunklem Grün, Stille)
@@ -65,8 +67,8 @@ card() { # $1 = Name, $2 = Sekunden, $3 = Titel, $4 = Untertitel
 	caption "$RAW/$1_t2.txt" "$4"
 	"$FFMPEG" -hide_banner -loglevel error -y \
 		-f lavfi -i "color=c=0x1f2a14:s=1280x720:r=$FPS:d=$2" -f lavfi -i "anullsrc=r=48000:cl=stereo" -t "$2" \
-		-vf "drawtext=fontfile='$FONT':textfile='$RAW/$1_t1.txt':fontcolor=white:fontsize=66:x=(w-tw)/2:y=h/2-90,\
-drawtext=fontfile='$FONT_R':textfile='$RAW/$1_t2.txt':fontcolor=0xffc266:fontsize=30:x=(w-tw)/2:y=h/2+10:line_spacing=12,\
+		-vf "drawtext=fontfile='$FONT':textfile='$1_t1.txt':fontcolor=white:fontsize=66:x=(w-tw)/2:y=h/2-90,\
+drawtext=fontfile='$FONT_R':textfile='$1_t2.txt':fontcolor=0xffc266:fontsize=30:x=(w-tw)/2:y=h/2+10:line_spacing=12,\
 fade=t=in:st=0:d=$FADE,fade=t=out:st=$(awk "BEGIN { print $2 - $FADE }"):d=$FADE" \
 		"${ENC[@]}" "$RAW/$1.mp4"
 }
@@ -91,8 +93,8 @@ for entry in "${CLIPS[@]}"; do
 		vf="[0:v]$vf[g];[1:v]scale=-1:600,format=rgba[h];[g][h]overlay=x=W-w-36:y=(H-h)/2:shortest=1"
 	fi
 	vf="$vf,\
-drawtext=fontfile='$FONT':textfile='$RAW/${name}_t1.txt':fontcolor=white:fontsize=34:x=40:y=h-128:box=1:boxcolor=0x1f2a14@0.82:boxborderw=12:alpha='min(1,max(0,(t-0.4)/0.3))',\
-drawtext=fontfile='$FONT_R':textfile='$RAW/${name}_t2.txt':fontcolor=0xffc266:fontsize=24:x=40:y=h-70:box=1:boxcolor=0x1f2a14@0.82:boxborderw=10:alpha='min(1,max(0,(t-0.6)/0.3))',\
+drawtext=fontfile='$FONT':textfile='${name}_t1.txt':fontcolor=white:fontsize=34:x=40:y=h-128:box=1:boxcolor=0x1f2a14@0.82:boxborderw=12:alpha='min(1,max(0,(t-0.4)/0.3))',\
+drawtext=fontfile='$FONT_R':textfile='${name}_t2.txt':fontcolor=0xffc266:fontsize=24:x=40:y=h-70:box=1:boxcolor=0x1f2a14@0.82:boxborderw=10:alpha='min(1,max(0,(t-0.6)/0.3))',\
 format=yuv420p,fade=t=in:st=0:d=$FADE,fade=t=out:st=$out_start:d=$FADE"
 	"$FFMPEG" -hide_banner -loglevel error -y "${inputs[@]}" -t "$secs" \
 		-filter_complex "$vf" -af "afade=t=in:st=0:d=$FADE,afade=t=out:st=$out_start:d=$FADE,aresample=48000" \

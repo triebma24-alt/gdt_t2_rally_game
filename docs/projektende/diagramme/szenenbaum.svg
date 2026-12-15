@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="810" viewBox="0 0 1800 810" font-family="'Liberation Sans', Arial, sans-serif">
+<title>Rallye Spiel – Szenenbaum</title>
+<defs>
+ <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#22262b" stroke-width="1.6"/></marker>
+ <marker id="openBlue" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#3b6fd6" stroke-width="1.6"/></marker>
+ <marker id="fillAcc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#e8892b"/></marker>
+ <marker id="fillCd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#1f9488"/></marker>
+ <marker id="diamond" viewBox="0 0 20 12" refX="1" refY="6" markerWidth="20" markerHeight="12" orient="auto"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#22262b"/></marker>
+ <style>
+  .st { font-size: 13px; font-style: italic; fill: #5d6670; text-anchor: middle; }
+  .name { font-weight: bold; fill: #22262b; text-anchor: middle; }
+  .mem { font-family: 'Liberation Mono', Consolas, monospace; font-size: 15px; fill: #22262b; }
+  .txt { font-size: 16px; fill: #22262b; }
+  .sig { font-family: 'Liberation Mono', Consolas, monospace; font-size: 15px; fill: #3b6fd6; }
+  .pkg { font-size: 16px; font-weight: bold; }
+  .lbl { font-size: 15px; font-style: italic; }
+  .note { font-size: 15px; fill: #5d6670; }
+  .big { font-size: 22px; font-weight: bold; fill: #22262b; }
+ </style>
+</defs>
+<rect width="1800" height="810" fill="#ffffff"/>
+<rect x="40" y="70" width="280" height="48" rx="7" fill="#f1f3f5" stroke="#7b8794" stroke-width="2"/><rect x="40" y="70" width="280" height="48" rx="7" fill="#7b8794" fill-opacity="0.16"/><text x="180" y="88" class="st">«Viewport»</text><text x="180" y="107" class="name" style="font-size:18px">root (Window)</text>
+<rect x="380" y="70" width="330" height="48" rx="7" fill="#e3f6f4" stroke="#1f9488" stroke-width="2"/><rect x="380" y="70" width="330" height="48" rx="7" fill="#1f9488" fill-opacity="0.16"/><text x="545" y="88" class="st">«CoDriverServer · optional»</text><text x="545" y="107" class="name" style="font-size:18px">Beifahrer</text>
+<rect x="100" y="170" width="280" height="48" rx="7" fill="#e8f0fb" stroke="#3b6fd6" stroke-width="2"/><rect x="100" y="170" width="280" height="48" rx="7" fill="#3b6fd6" fill-opacity="0.16"/><text x="240" y="188" class="st">«Race · race.tscn»</text><text x="240" y="207" class="name" style="font-size:18px">Rennen</text>
+<rect x="170" y="244" width="320" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="170" y="244" width="320" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="330" y="262" class="st">«StageBuilder · stages/*.tscn»</text><text x="330" y="281" class="name" style="font-size:18px">Etappe (wald_01 …)</text>
+<rect x="170" y="308" width="320" height="48" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="170" y="308" width="320" height="48" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="330" y="326" class="st">«Car · RigidBody3D»</text><text x="330" y="345" class="name" style="font-size:18px">Auto</text>
+<rect x="170" y="372" width="320" height="48" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="170" y="372" width="320" height="48" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="330" y="390" class="st">«Node3D · Partikel»</text><text x="330" y="409" class="name" style="font-size:18px">CarEffects</text>
+<rect x="170" y="436" width="320" height="48" rx="7" fill="#fdeaea" stroke="#c8483c" stroke-width="2"/><rect x="170" y="436" width="320" height="48" rx="7" fill="#c8483c" fill-opacity="0.16"/><text x="330" y="454" class="st">«Node · Synth + Sfx»</text><text x="330" y="473" class="name" style="font-size:18px">CarAudio</text>
+<rect x="170" y="500" width="320" height="48" rx="7" fill="#e8f0fb" stroke="#3b6fd6" stroke-width="2"/><rect x="170" y="500" width="320" height="48" rx="7" fill="#3b6fd6" fill-opacity="0.16"/><text x="330" y="518" class="st">«CameraRig · Camera3D»</text><text x="330" y="537" class="name" style="font-size:18px">Kamera</text>
+<rect x="170" y="564" width="320" height="48" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="170" y="564" width="320" height="48" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="330" y="582" class="st">«CanvasLayer»</text><text x="330" y="601" class="name" style="font-size:18px">Hud</text>
+<rect x="170" y="628" width="320" height="48" rx="7" fill="#e8f0fb" stroke="#3b6fd6" stroke-width="2"/><rect x="170" y="628" width="320" height="48" rx="7" fill="#3b6fd6" fill-opacity="0.16"/><text x="330" y="646" class="st">«Node3D · optional»</text><text x="330" y="665" class="name" style="font-size:18px">GhostCar</text>
+<path d="M64,118 L64,194 L100,194" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M320,94 L380,94" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,268 L170,268" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,332 L170,332" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,396 L170,396" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,460 L170,460" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,524 L170,524" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,588 L170,588" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M124,218 L124,652 L170,652" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<rect x="590" y="238" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="238" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="256" class="st">«Path3D · Curve3D (.tres)»</text><text x="755" y="275" class="name" style="font-size:18px">Mittellinie</text>
+<rect x="590" y="296" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="296" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="314" class="st">«Kacheln · Trimesh»</text><text x="755" y="333" class="name" style="font-size:18px">Gelaende</text>
+<rect x="590" y="354" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="354" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="372" class="st">«Mesh · surface=…»</text><text x="755" y="391" class="name" style="font-size:18px">Fahrbahn + Kollision</text>
+<rect x="590" y="412" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="412" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="430" class="st">«Area3D · Start/CP/Ziel»</text><text x="755" y="449" class="name" style="font-size:18px">Tor_0 … Tor_n</text>
+<rect x="590" y="470" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="470" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="488" class="st">«StaticBody3D»</text><text x="755" y="507" class="name" style="font-size:18px">Zaeune, Baeume, Felsen</text>
+<rect x="590" y="528" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="528" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="546" class="st">«MultiMesh · ohne Kollision»</text><text x="755" y="565" class="name" style="font-size:18px">Deko</text>
+<rect x="590" y="586" width="330" height="48" rx="7" fill="#eaf5e3" stroke="#4a8a2c" stroke-width="2"/><rect x="590" y="586" width="330" height="48" rx="7" fill="#4a8a2c" fill-opacity="0.16"/><text x="755" y="604" class="st">«WorldEnvironment · Licht»</text><text x="755" y="623" class="name" style="font-size:18px">Umgebung, Sonne</text>
+<path d="M490,268 L560,268 L560,610" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,262 L590,262" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,320 L590,320" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,378 L590,378" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,436 L590,436" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,494 L590,494" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,552 L590,552" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M560,610 L590,610" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<rect x="1000" y="558" width="330" height="48" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="1000" y="558" width="330" height="48" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="1165" y="576" class="st">«Panel · Label»</text><text x="1165" y="595" class="name" style="font-size:18px">Zeit / Tacho / Fortschritt</text>
+<rect x="1000" y="616" width="330" height="48" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="1000" y="616" width="330" height="48" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="1165" y="634" class="st">«PaceIcon × 2»</text><text x="1165" y="653" class="name" style="font-size:18px">Pace-Panel</text>
+<rect x="1000" y="674" width="330" height="48" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="1000" y="674" width="330" height="48" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="1165" y="692" class="st">«PanelContainer»</text><text x="1165" y="711" class="name" style="font-size:18px">Bedienungshilfe</text>
+<rect x="1000" y="732" width="330" height="48" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="1000" y="732" width="330" height="48" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="1165" y="750" class="st">«SettingsMenu · CoDriverPanel»</text><text x="1165" y="769" class="name" style="font-size:18px">Pausenmenü</text>
+<path d="M490,588 L970,588 L970,756" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M970,582 L1000,582" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M970,640 L1000,640" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M970,698 L1000,698" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M970,756 L1000,756" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<rect x="1000" y="302" width="330" height="48" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="1000" y="302" width="330" height="48" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="1165" y="320" class="st">«GLB aus Blender · Toon»</text><text x="1165" y="339" class="name" style="font-size:18px">Modell</text>
+<rect x="1000" y="360" width="330" height="48" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="1000" y="360" width="330" height="48" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="1165" y="378" class="st">«Raycast + Federung»</text><text x="1165" y="397" class="name" style="font-size:18px">4 Räder</text>
+<path d="M490,332 L970,332 L970,384" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M970,326 L1000,326" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<path d="M970,384 L1000,384" fill="none" stroke="#5d6670" stroke-width="1.8"/>
+<text x="40" y="38" class="big" text-anchor="start">Szenenbaum zur Laufzeit – Rennen (Knoten werden in Race._ready() erzeugt)</text>
+<text x="1360" y="120" class="note" text-anchor="start">Hauptmenü: Hauptmenue (MainMenu)</text>
+<text x="1360" y="142" class="note" text-anchor="start">→ CarSelectMenu, SettingsMenu, CoDriverPanel</text>
+<text x="1360" y="164" class="note" text-anchor="start">Wechsel per change_scene_to_file()</text>
+<text x="1360" y="196" class="note" text-anchor="start">„Beifahrer“ hängt an root und</text>
+<text x="1360" y="218" class="note" text-anchor="start">überlebt so den Szenenwechsel.</text>
+</svg>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="760" viewBox="0 0 1800 760" font-family="'Liberation Sans', Arial, sans-serif">
+<title>Handy-Beifahrer – Architektur</title>
+<defs>
+ <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#22262b" stroke-width="1.6"/></marker>
+ <marker id="openBlue" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#3b6fd6" stroke-width="1.6"/></marker>
+ <marker id="fillAcc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#e8892b"/></marker>
+ <marker id="fillCd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#1f9488"/></marker>
+ <marker id="diamond" viewBox="0 0 20 12" refX="1" refY="6" markerWidth="20" markerHeight="12" orient="auto"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#22262b"/></marker>
+ <style>
+  .st { font-size: 13px; font-style: italic; fill: #5d6670; text-anchor: middle; }
+  .name { font-weight: bold; fill: #22262b; text-anchor: middle; }
+  .mem { font-family: 'Liberation Mono', Consolas, monospace; font-size: 15px; fill: #22262b; }
+  .txt { font-size: 16px; fill: #22262b; }
+  .sig { font-family: 'Liberation Mono', Consolas, monospace; font-size: 15px; fill: #3b6fd6; }
+  .pkg { font-size: 16px; font-weight: bold; }
+  .lbl { font-size: 15px; font-style: italic; }
+  .note { font-size: 15px; fill: #5d6670; }
+  .big { font-size: 22px; font-weight: bold; fill: #22262b; }
+ </style>
+</defs>
+<rect width="1800" height="760" fill="#ffffff"/>
+<rect x="60" y="150" width="300" height="520" rx="36" fill="#1b1e24" stroke="#22262b" stroke-width="3"/><rect x="78" y="196" width="264" height="420" rx="8" fill="#262a33"/><path d="M120,560 C150,470 120,420 180,380 S260,300 300,250" fill="none" stroke="#5a5f6a" stroke-width="7"/><path d="M120,560 C150,470 120,420 180,380" fill="none" stroke="#e8892b" stroke-width="7"/><circle cx="180" cy="380" r="9" fill="#e03b2e"/><text x="210" y="178" class="txt" text-anchor="middle" fill="#ffffff" style="fill:#fff">Handy-Browser</text><text x="210" y="600" class="txt" text-anchor="middle" style="fill:#fff">Rechts 3 · 60 m</text>
+<rect x="720" y="150" width="470" height="208" rx="7" fill="#e3f6f4" stroke="#1f9488" stroke-width="2"/><rect x="720" y="150" width="470" height="48" rx="7" fill="#1f9488" fill-opacity="0.16"/><text x="955" y="168" class="st">«Node · TCPServer»</text><text x="955" y="187" class="name" style="font-size:21px">CoDriverServer</text><line x1="720" y1="198" x2="1190" y2="198" stroke="#1f9488" stroke-width="1.2"/><text x="730" y="217" class="mem">GET  /             → Seite (CoDriverPage)</text><text x="730" y="237" class="mem">GET  /api/etappe   → Karte, Tore, Notes</text><text x="730" y="257" class="mem">GET  /api/status   → Position, Tempo, Notes</text><text x="730" y="277" class="mem">POST /api/signal   → Hinweis im Spiel</text><line x1="720" y1="288" x2="1190" y2="288" stroke="#1f9488" stroke-width="1.2"/><text x="730" y="307" class="mem">Token (16 Hex) · nur private IPs</text><text x="730" y="327" class="mem">≤ 4 KB · 3 s · 16 Verbindungen</text><text x="730" y="347" class="mem">Sperrzeit 0,6 s (429)</text>
+<rect x="1340" y="150" width="400" height="128" rx="7" fill="#e8f0fb" stroke="#3b6fd6" stroke-width="2"/><rect x="1340" y="150" width="400" height="48" rx="7" fill="#3b6fd6" fill-opacity="0.16"/><text x="1540" y="168" class="st">«Node3D»</text><text x="1540" y="187" class="name" style="font-size:21px">Race</text><line x1="1340" y1="198" x2="1740" y2="198" stroke="#3b6fd6" stroke-width="1.2"/><text x="1350" y="217" class="mem">Auto-Position, Zeit, Zustand</text><text x="1350" y="237" class="mem">pace_notes, Etappe</text><line x1="1340" y1="248" x2="1740" y2="248" stroke="#3b6fd6" stroke-width="1.2"/><text x="1350" y="267" class="mem">codriver_hint(text)</text>
+<rect x="1340" y="318" width="400" height="84" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="1340" y="318" width="400" height="34" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="1540" y="341" class="name" style="font-size:19px">Hud + Sfx</text><line x1="1340" y1="352" x2="1740" y2="352" stroke="#8a4fc2" stroke-width="1.2"/><text x="1350" y="371" class="mem">Meldung „Beifahrer“</text><text x="1350" y="391" class="mem">Doppelton „hinweis“</text>
+<rect x="720" y="408" width="470" height="98" rx="7" fill="#f6ecfb" stroke="#8a4fc2" stroke-width="2"/><rect x="720" y="408" width="470" height="48" rx="7" fill="#8a4fc2" fill-opacity="0.16"/><text x="955" y="426" class="st">«Hauptmenü / Pause»</text><text x="955" y="445" class="name" style="font-size:20px">CoDriverPanel + QrCode</text><line x1="720" y1="456" x2="1190" y2="456" stroke="#8a4fc2" stroke-width="1.2"/><text x="730" y="475" class="mem">http://192.168.x.y:8765/?t=&lt;token&gt;</text><text x="730" y="495" class="mem">QR: Byte-Modus, Stufe M, Version 1–6</text>
+<path d="M360,250 L720,250" fill="none" stroke="#1f9488" stroke-width="3.2" marker-end="url(#fillCd)"/><text x="540" y="238" class="lbl" text-anchor="middle" fill="#1f9488">HTTP-Polling ~7×/s (WLAN)</text>
+<path d="M720,320 L360,320" fill="none" stroke="#1f9488" stroke-width="3.2" marker-end="url(#fillCd)"/><text x="540" y="344" class="lbl" text-anchor="middle" fill="#1f9488">JSON</text>
+<path d="M360,560 L600,560 L600,400 L720,400" fill="none" stroke="#1f9488" stroke-width="3.2" marker-end="url(#fillCd)"/><text x="470" y="586" class="lbl" text-anchor="middle" fill="#1f9488">Note antippen → POST</text>
+<path d="M1190,210 L1340,210" fill="none" stroke="#3b6fd6" stroke-width="1.8" stroke-dasharray="8 5" marker-end="url(#openBlue)"/><text x="1265" y="200" class="lbl" text-anchor="middle" fill="#3b6fd6">status_data()</text>
+<path d="M1190,270 L1340,270" fill="none" stroke="#22262b" stroke-width="1.8" marker-end="url(#open)"/><text x="1265" y="294" class="lbl" text-anchor="middle" fill="#22262b">send_signal()</text>
+<path d="M1540,278 L1540,318" fill="none" stroke="#22262b" stroke-width="1.8" marker-end="url(#open)"/>
+<path d="M720,457 L380,457 L380,640 L360,640" fill="none" stroke="#22262b" stroke-width="1.8" stroke-dasharray="8 5" marker-end="url(#open)"/><text x="390" y="447" class="lbl" text-anchor="start" fill="#22262b">scannen</text>
+<path d="M955,358 L955,408" fill="none" stroke="#22262b" stroke-width="1.8" stroke-dasharray="8 5" marker-end="url(#open)"/><text x="965" y="388" class="lbl" text-anchor="start" fill="#22262b">url()</text>
+<text x="40" y="48" class="big" text-anchor="start">Handy-Beifahrer: Spiel = Webserver im lokalen Netz, Handy = Browser (ADR 0014)</text>
+<text x="40" y="82" class="note" text-anchor="start">Standard aus · ein Knoten an root (überlebt Menü ↔ Rennen) · beim Ausschalten/Beenden Port + Verbindungen geschlossen · kein Internet nötig</text>
+</svg>

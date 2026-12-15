@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="820" viewBox="0 0 1800 820" font-family="'Liberation Sans', Arial, sans-serif">
+<title>Arbeitsweise mit Claude Code</title>
+<defs>
+ <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#22262b" stroke-width="1.6"/></marker>
+ <marker id="openBlue" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#3b6fd6" stroke-width="1.6"/></marker>
+ <marker id="fillAcc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#e8892b"/></marker>
+ <marker id="fillCd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#1f9488"/></marker>
+ <marker id="diamond" viewBox="0 0 20 12" refX="1" refY="6" markerWidth="20" markerHeight="12" orient="auto"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#22262b"/></marker>
+ <style>
+  .st { font-size: 13px; font-style: italic; fill: #5d6670; text-anchor: middle; }
+  .name { font-weight: bold; fill: #22262b; text-anchor: middle; }
+  .mem { font-family: 'Liberation Mono', Consolas, monospace; font-size: 15px; fill: #22262b; }
+  .txt { font-size: 16px; fill: #22262b; }
+  .sig { font-family: 'Liberation Mono', Consolas, monospace; font-size: 15px; fill: #3b6fd6; }
+  .pkg { font-size: 16px; font-weight: bold; }
+  .lbl { font-size: 15px; font-style: italic; }
+  .note { font-size: 15px; fill: #5d6670; }
+  .big { font-size: 22px; font-weight: bold; fill: #22262b; }
+ </style>
+</defs>
+<rect width="1800" height="820" fill="#ffffff"/>
+<rect x="60" y="110" width="330" height="84" rx="7" fill="#eef3fb" stroke="#3b6fd6" stroke-width="2"/><rect x="60" y="110" width="330" height="34" rx="7" fill="#3b6fd6" fill-opacity="0.16"/><text x="225" y="133" class="name" style="font-size:20px">1  Auftrag des Users</text><line x1="60" y1="144" x2="390" y2="144" stroke="#3b6fd6" stroke-width="1.2"/><text x="70" y="163" class="txt">Ziel + Rahmen im Chat</text><text x="70" y="183" class="txt">z. B. „Handy-Beifahrer, nur LAN“</text>
+<rect x="500" y="110" width="330" height="84" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="500" y="110" width="330" height="34" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="665" y="133" class="name" style="font-size:20px">2  Konzept + ADR</text><line x1="500" y1="144" x2="830" y2="144" stroke="#e8892b" stroke-width="1.2"/><text x="510" y="163" class="txt">Rückfragen bei echten Entscheidungen</text><text x="510" y="183" class="txt">ADR in docs/adr/ (Kontext, Alternativen)</text>
+<rect x="940" y="110" width="330" height="84" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="940" y="110" width="330" height="34" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="1105" y="133" class="name" style="font-size:20px">3  Code im Worktree</text><line x1="940" y1="144" x2="1270" y2="144" stroke="#e8892b" stroke-width="1.2"/><text x="950" y="163" class="txt">GDScript, Python, Blender-Skripte</text><text x="950" y="183" class="txt">kleine, getrennte Commits</text>
+<rect x="1380" y="110" width="360" height="84" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="1380" y="110" width="360" height="34" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="1560" y="133" class="name" style="font-size:20px">4  Headless-Tests</text><line x1="1380" y1="144" x2="1740" y2="144" stroke="#e8892b" stroke-width="1.2"/><text x="1390" y="163" class="txt">run_tests.tscn (353 Prüfungen)</text><text x="1390" y="183" class="txt">Autopilot fährt jede Etappe</text>
+<rect x="1380" y="420" width="360" height="84" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="1380" y="420" width="360" height="34" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="1560" y="443" class="name" style="font-size:20px">5  Sichtprüfung</text><line x1="1380" y1="454" x2="1740" y2="454" stroke="#e8892b" stroke-width="1.2"/><text x="1390" y="473" class="txt">Godot-MCP: Spiel starten, Screenshots</text><text x="1390" y="493" class="txt">Browser-Pane (Handy-Ansicht)</text>
+<rect x="940" y="420" width="330" height="84" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="940" y="420" width="330" height="34" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="1105" y="443" class="name" style="font-size:20px">6  Fehler beheben</text><line x1="940" y1="454" x2="1270" y2="454" stroke="#e8892b" stroke-width="1.2"/><text x="950" y="473" class="txt">Ursache finden, Test ergänzen</text><text x="950" y="493" class="txt">erneut prüfen</text>
+<rect x="500" y="420" width="330" height="84" rx="7" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/><rect x="500" y="420" width="330" height="34" rx="7" fill="#e8892b" fill-opacity="0.16"/><text x="665" y="443" class="name" style="font-size:20px">7  Doku</text><line x1="500" y1="454" x2="830" y2="454" stroke="#e8892b" stroke-width="1.2"/><text x="510" y="473" class="txt">SESSION_LOG.md, CLAUDE.md</text><text x="510" y="493" class="txt">ADR-Nachträge</text>
+<rect x="60" y="420" width="330" height="84" rx="7" fill="#eef3fb" stroke="#3b6fd6" stroke-width="2"/><rect x="60" y="420" width="330" height="34" rx="7" fill="#3b6fd6" fill-opacity="0.16"/><text x="225" y="443" class="name" style="font-size:20px">8  Commit → Push</text><line x1="60" y1="454" x2="390" y2="454" stroke="#3b6fd6" stroke-width="1.2"/><text x="70" y="473" class="txt">merge --ff-only nach main</text><text x="70" y="493" class="txt">Push nur auf Wunsch des Users</text>
+<path d="M390,152 L500,152" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M830,152 L940,152" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M1270,152 L1380,152" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M1560,194 L1560,420" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M1380,462 L1270,462" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M940,462 L830,462" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M500,462 L390,462" fill="none" stroke="#e8892b" stroke-width="3.2" marker-end="url(#fillAcc)"/>
+<path d="M1105,420 L1105,194" fill="none" stroke="#22262b" stroke-width="1.8" stroke-dasharray="8 5" marker-end="url(#open)"/><text x="1115" y="312" class="lbl" text-anchor="start" fill="#22262b">neuer Durchlauf</text>
+<path d="M225,420 L225,194" fill="none" stroke="#22262b" stroke-width="1.8" stroke-dasharray="8 5" marker-end="url(#open)"/><text x="235" y="312" class="lbl" text-anchor="start" fill="#22262b">nächster Baustein</text>
+<text x="40" y="48" class="big" text-anchor="start">Arbeitsweise: ein Baustein pro Auftrag – vom Chat bis zum Push</text>
+<rect x="60" y="690" width="26" height="20" rx="4" fill="#eef3fb" stroke="#3b6fd6" stroke-width="2"/>
+<text x="96" y="706" class="txt" text-anchor="start">User entscheidet / gibt frei</text>
+<rect x="580" y="690" width="26" height="20" rx="4" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/>
+<text x="616" y="706" class="txt" text-anchor="start">Claude Code arbeitet (Tools, Tests, Doku)</text>
+<text x="60" y="750" class="note" text-anchor="start">Regeln aus CLAUDE.md: Godot nur mit GODOT_MCP_RUNTIME=0 · keine fremden Assets · Downloads/Commits/Pushes nur nach OK · jede Sitzung protokolliert</text>
+<text x="60" y="776" class="note" text-anchor="start">11 Sitzungsabschnitte · 14 ADRs · 70 Commits in 2 Tagen (14.–15.12.2026)</text>
+</svg>
