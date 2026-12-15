@@ -1,7 +1,7 @@
 # CLAUDE.md – Rallye Spiel (Arbeitstitel, Godot 4.8)
 
 > Einstiegspunkt für jede neue Claude-Code-Sitzung.
-> Stand: 2026-12-15 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton, Etappenwahl** (4 Etappen: Wald, Wüste, Schnee, Tal; 2 Autos, Zeitnahme).
+> Stand: 2026-12-15 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton, Etappenwahl, Handy-Beifahrer** (4 Etappen: Wald, Wüste, Schnee, Tal; 2 Autos, Zeitnahme).
 > Arbeitstitel: **Rallye Spiel** (`project.godot` → `config/name`). Konzept: ADR 0003.
 
 ## 1. Projektziel
@@ -67,7 +67,7 @@ im Hauptordner. Dann: im Worktree schreiben → committen → im Hauptordner `gi
 vom Editor erzeugte Dateien (`*.import`, `*.uid`, `project.godot`) vorher in den Worktree übernehmen.
 Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Tests dort ausführen.
 
-## 3. Architektur (ADRs 0002–0013)
+## 3. Architektur (ADRs 0002–0014)
 | Bereich | Umsetzung |
 |---|---|
 | Technik | Forward+, Jolt, 120 Hz Physik, 1920×1080 `canvas_items`/`expand` (ADR 0002) |
@@ -85,13 +85,14 @@ Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Test
 | Ton | `scripts/audio/`: `EngineSynth` (Motor), `TireSynth` (Reifen), `Sfx` (Effekte), `CarAudio` (Knoten), `AudioSetup` (Busse Motor/Effekte) – alles synthetisch (ADR 0011) |
 | Kamera | `scripts/camera/camera_rig.gd` (`CameraRig`): Verfolger / Cockpit (Kabine ausgeblendet, Maus = Umsehen) |
 | HUD | `scripts/ui/hud.gd` (`Hud`): Zeit, Bestzeit, Strafzeit, Fortschritt, Tacho/Gang/Untergrund, Meldungen, **Bedienungshilfe** (Seitenleiste rechts, Tasten live, `H`/`F1`), Pausenmenü |
+| Handy-Beifahrer | `scripts/codriver/`: `CoDriverServer` (HTTP auf `TCPServer`, nur private Adressen + Sitzungs-Token, `/`, `/api/etappe`, `/api/status`, `POST /api/signal`), `CoDriverPage` (mobile Seite), `QrCode` (QR per Code); Anzeige `scripts/ui/codriver_panel.gd` im Hauptmenü + Pausenmenü; Schalter `[beifahrer] aktiv`, Standard aus (ADR 0014) |
 | Eingabe | `scripts/core/input_setup.gd` – Aktionen zur Laufzeit (gas, bremse, links, rechts, handbremse, kamera, zuruecksetzen, hilfe, neustart; `pause` = Esc fest), je zwei Tasten-Plätze, Anzeige-Namen |
-| Einstellungen | `scripts/core/settings.gd` (`Settings`, statisch): `user://settings.cfg` – Tastenbelegung, Seitenleiste, Fahrzeug-/Lackierungswahl `[auswahl]`, Geist `[geist]`, Pace Notes, Lautstärken `[audio]`; Tausch bei Konflikten; Menü zweispaltig (ADR 0007–0011) |
+| Einstellungen | `scripts/core/settings.gd` (`Settings`, statisch): `user://settings.cfg` – Tastenbelegung, Seitenleiste, Fahrzeug-/Lackierungswahl `[auswahl]`, Geist `[geist]`, Pace Notes, Lautstärken `[audio]`, Beifahrer `[beifahrer]`; Tausch bei Konflikten; Menü zweispaltig (ADR 0007–0014) |
 | Look | `scripts/core/toon.gd` – Toon-Diffuse + Inverted-Hull-Kontur; Blender-Materialnamen als Schnittstelle (ADR 0006) |
 
 **Tests** (im Hauptordner, Godot-Konsole):
-- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (307 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappenkatalog/-wahl, Plan (Kuppen/Kurven/Untergrund/Bestzeit/Geist) und Aufbau je Etappe, Partikel + Ton)
-- `… res://tests/autopilot.tscn -- auto=kompakt|turbo [etappe=wald_01|wueste_01|schnee_01|tal_01] [geist=user://x.geist]` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit; Kurventempo nach Grip), optional als Geist gespeichert.
+- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (353 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappenkatalog/-wahl, Plan (Kuppen/Kurven/Untergrund/Bestzeit/Geist) und Aufbau je Etappe, Partikel + Ton, QR-Code, Beifahrer-Server)
+- `… res://tests/autopilot.tscn -- auto=kompakt|turbo [etappe=wald_01|wueste_01|schnee_01|tal_01] [geist=user://x.geist] [beifahrer=<port>]` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit; Kurventempo nach Grip), optional als Geist gespeichert; mit `beifahrer=` (ohne `--fixed-fps`, Echtzeit) läuft der Beifahrer-Server auf 127.0.0.1 mit, Adresse im Log („BEIFAHRER http://…“).
 
 ## 4. Projektstruktur
 ```
@@ -100,7 +101,7 @@ Rally/
 ├── assets/models/{autos,deko}/ # GLBs aus Blender-Skripten (make_car.py, make_props.py)
 ├── data/{cars,stages}/         # Fahrzeugdaten (.tres), Etappen-Mittellinien (Curve3D)
 ├── scenes/race.tscn            # Hauptszene; scenes/stages/ = Etappen
-├── scripts/{vehicle,track,race,camera,ui,core}/
+├── scripts/{vehicle,track,race,camera,ui,core,audio,codriver}/
 ├── tests/                      # run_tests.tscn, autopilot.tscn
 ├── tools/blender/              # Blender-Python-Skripte (Asset-Erzeugung)
 ├── tools/track/                # Streckengenerator
@@ -132,7 +133,7 @@ Rally/
    **Schnee – Etappe 1** ✔ (Tiefschnee, verschneite Deko) und **Tal – Etappe 1** ✔ (Wiesen, Laubbäume) (2026-12-15)
    *Als Nächstes:* je eine zweite Etappe, drittes/viertes Auto
 8. Polishing, Windows-Export
-9. *(Priorität 2)* Handy-Co-Driver im lokalen Netzwerk
+9. *(Priorität 2)* **Handy-Beifahrer im lokalen Netzwerk** ✔ (Karte, Pace Notes, Signal, QR-Code) (2026-12-15)
 10. Projektende: `.odt`-Transkript + `.odp`-Präsentation (Klassendiagramme, ADRs, Screenshots, Video)
 
 ## 7. Offene Punkte

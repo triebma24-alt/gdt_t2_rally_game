@@ -515,3 +515,45 @@ Hinweis: Die Prüfung im Spiel hat die Etappenwahl in der echten `settings.cfg` 
 
 ### 2i.4 Stand
 Alle vier Umgebungen mit je einer Etappe. Nächste Kandidaten: zweite Etappen, drittes Auto.
+
+---
+
+## Sitzung 2j – 2026-12-15 – Handy-Beifahrer im lokalen Netzwerk
+
+### 2j.1 Auftrag
+> **USER:** (1) Die fünf Commits nach `origin/main` pushen. (2) Lokalen Phone Co-Driver bauen: optional
+> einschaltbar, schlanker Server im lokalen Netz, Adresse + QR-Code im Spiel; mobile Seite mit Live-Karte,
+> Autoposition und nächsten Pace Notes, Antippen = Hinweis im Spiel; nur lokal, sauber beendet, Solo
+> unverändert. Headless-Tests, Screenshot der Handy-Ansicht, Log, Doku.
+
+### 2j.2 Push
+`CMD:` `git push origin main` → `bfe7f95..20e27a3 main -> main` (ohne Anmeldung)
+
+### 2j.3 Umsetzung
+**CLAUDE:** Entscheidungen in **ADR 0014**. Neu: `QrCode`, `CoDriverServer`, `CoDriverPage`,
+`CoDriverPanel`; Einstellung `[beifahrer] aktiv` (Standard aus), Schalter im Einstellungsmenü,
+QR-Anzeige im Hauptmenü und Pausenmenü, `Race.codriver_hint` + Ton „hinweis“, Autopilot `beifahrer=`,
+`MainMenu.codriver_preview_local` (Sichtprüfung nur auf 127.0.0.1, ohne Firewall-Abfrage).
+
+### 2j.4 Prüfung
+`CMD:` `run_tests.tscn` →
+- 1. Lauf: 1 Fehler + ERROR-Zeilen: (a) zu lange Anfrage kam ohne 413 an – der Server schloss mit
+  ungelesenen Bytes (TCP-RST verwirft die Antwort) → Anfrage vollständig abholen, nur begrenzt puffern;
+  (b) Test-Client las nach dem Trennen weiter → nur lesen, solange verbunden.
+- Sichtprüfung im Spiel: QR-Anzeige lag über dem Einstellungsmenü bzw. ragte im Pausenmenü über den
+  Bildrand → Anzeige folgt der Sichtbarkeit ihres Menüs, wächst nach links; zwei Tests ergänzt.
+→ **TESTS: OK, 353 Prüfungen**, keine `ERROR`-Zeilen. Beim Beenden meldet Godot weiterhin einige nicht
+freigegebene Audio-Streams aus dem Ton-Baustein (ADR 0011, Effekt-Cache) – unabhängig vom Beifahrer.
+`CMD:` Autopilot alle 8 Läufe ohne Reset, Zeiten identisch zu 2i.
+`CMD:` `autopilot.tscn -- auto=turbo etappe=schnee_01 beifahrer=18800` (Echtzeit) + eingebauter Browser
+im Handyformat 375×812: Karte mit gefahrenem Teil, Toren, Autopfeil; nächste Notes mit Symbol und
+Entfernung (z. B. „Rechts 3 jetzt“, „Haarnadel rechts 280 m“ rot), Umschalten auf Fahrtrichtung,
+Antippen markiert die Note. Danach „Server beendet“.
+`CMD:` Im Spiel (1920×1080): Hauptmenü mit QR-Code + Adresse unten rechts, Einstellungen mit Schalter
+„Handy-Beifahrer (lokales WLAN)“, Pausenmenü mit QR-Code rechts. Laufzeit-Log ohne Fehler/Warnungen.
+**CLAUDE:** Den QR-Code selbst mit einem Handy zu scannen und die Windows-Firewall-Freigabe im privaten
+Netz zu bestätigen, bleibt dem User (Test bindet nur an 127.0.0.1).
+
+### 2j.5 Stand
+Alle Gameplay-Bausteine aus ADR 0003 umgesetzt (Priorität 1 + 2). Offen: zweite Etappen, drittes Auto,
+Polishing, Windows-Export, Projektabschluss-Dokumente.
