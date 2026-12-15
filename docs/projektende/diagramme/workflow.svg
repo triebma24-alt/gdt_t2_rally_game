@@ -43,5 +43,5 @@
 <rect x="580" y="550" width="26" height="20" rx="4" fill="#fff2e3" stroke="#e8892b" stroke-width="2"/>
 <text x="616" y="566" class="txt" text-anchor="start">Claude Code arbeitet (Tools, Tests, Doku)</text>
 <text x="60" y="610" class="note" text-anchor="start">Regeln aus CLAUDE.md: Godot nur mit GODOT_MCP_RUNTIME=0 · keine fremden Assets · Downloads/Commits/Pushes nur nach OK · jede Sitzung protokolliert</text>
-<text x="60" y="636" class="note" text-anchor="start">11 Sitzungsabschnitte · 14 ADRs · 66 Commits in 2 Tagen (14.–15.12.2026)</text>
+<text x="60" y="636" class="note" text-anchor="start">11 Sitzungsabschnitte · 14 ADRs · 69 Commits in 2 Tagen (14.–15.12.2026)</text>
 </svg>

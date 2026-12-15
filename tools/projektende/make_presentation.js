@@ -352,7 +352,7 @@ slide("ADR 0014", [
 	], "grCardTeal"),
 	card(9.85, 10.45, 8.3, 3.7, "Lebenszyklus", [
 		"Standard aus, Schalter im Menü",
-		"Knoten an root (auch in der Pause)",
+		"läuft auch in der Pause",
 		"Beenden schließt den Port",
 	]),
 	card(18.5, 10.45, 8.3, 3.7, "Selbst gebaut", [
