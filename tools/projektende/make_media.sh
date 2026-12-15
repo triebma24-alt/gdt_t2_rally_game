@@ -6,7 +6,7 @@
 #     → build/video/handy.png (Video) und build/video/handy-*.png (Präsentation)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TOOLS="$(cd "$ROOT/.." && pwd)"
+TOOLS="${TOOLS:-/d/Claude/THG/claude-projekt}"  # portable Werkzeuge (CLAUDE.md, Setup)
 GODOT="${GODOT:-$TOOLS/godot/Godot_v4.8-stable_win64_console.exe}"
 BROWSER="${BROWSER:-/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe}"
 RAW="$ROOT/build/video"

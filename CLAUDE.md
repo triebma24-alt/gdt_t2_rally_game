@@ -1,7 +1,7 @@
 # CLAUDE.md – Rallye Spiel (Arbeitstitel, Godot 4.8)
 
 > Einstiegspunkt für jede neue Claude-Code-Sitzung.
-> Stand: 2026-12-15 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton, Etappenwahl, Handy-Beifahrer** (4 Etappen: Wald, Wüste, Schnee, Tal; 2 Autos, Zeitnahme).
+> Stand: 2026-12-15 – **Projektphase: Projektabschluss (Transkript, Video, Präsentation) nach fahrbarem Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton, Etappenwahl, Handy-Beifahrer** (4 Etappen: Wald, Wüste, Schnee, Tal; 2 Autos, Zeitnahme).
 > Arbeitstitel: **Rallye Spiel** (`project.godot` → `config/name`). Konzept: ADR 0003.
 
 ## 1. Projektziel
@@ -105,12 +105,23 @@ Rally/
 ├── tests/                      # run_tests.tscn, autopilot.tscn
 ├── tools/blender/              # Blender-Python-Skripte (Asset-Erzeugung)
 ├── tools/track/                # Streckengenerator
+├── tools/projektende/          # Video, Diagramme, Transkript, Präsentation (siehe unten)
 ├── docs/adr/                   # Architecture Decision Records
 ├── docs/SESSION_LOG.md         # fortlaufendes Sitzungsprotokoll
-├── docs/screenshots/
+├── docs/screenshots/            # Standbilder (aus make_video.sh)
+├── docs/projektende/           # Abschlussunterlagen
 ├── Bilder Anfang/              # Referenzbilder des Vorbilds – NICHT im Repo (.gitignore)
 └── CLAUDE.md
 ```
+
+### Projektabschluss-Unterlagen neu erzeugen
+Im Hauptordner (Git Bash), Reihenfolge:
+1. `bash tools/projektende/make_media.sh` – Geist-Datei + Handy-Screenshots (Echtzeit, ~3 min)
+2. `bash tools/projektende/make_video.sh [clip …|schnitt]` – Showcase-Clips (`tests/showcase.tscn`), Schnitt,
+   Screenshots. Fenster 1280×720 (größer als der Bildschirm → HUD fehlt im Bild).
+3. `node tools/projektende/diagrams.js` · `node tools/projektende/make_transcript.js` ·
+   `node tools/projektende/make_presentation.js` (Node aus `..\nodejs\`)
+4. Sichtkontrolle: `..\libreoffice\program\python.exe -I tools/projektende/render_pages.py <pdf> build/x`
 
 ## 5. Arbeitsregeln für Claude
 - Jede Sitzung `docs/SESSION_LOG.md` fortführen: `> **USER:**` / `` `CMD:` `` / `**CLAUDE:**` sauber getrennt.
@@ -134,7 +145,8 @@ Rally/
    *Als Nächstes:* je eine zweite Etappe, drittes/viertes Auto
 8. Polishing, Windows-Export
 9. *(Priorität 2)* **Handy-Beifahrer im lokalen Netzwerk** ✔ (Karte, Pace Notes, Signal, QR-Code) (2026-12-15)
-10. Projektende: `.odt`-Transkript + `.odp`-Präsentation (Klassendiagramme, ADRs, Screenshots, Video)
+10. **Projektabschluss** ✔ (2026-12-15): `docs/projektende/` – Transkript (.odt + PDF), Gameplay-Video (.mp4),
+    Präsentation (.odp mit Video + PDF), Diagramme; Screenshots in `docs/screenshots/`
 
 ## 7. Offene Punkte
 - Feintuning der Fahrphysik nach erstem Probefahren durch den User (Werte in `data/cars/*.tres`).

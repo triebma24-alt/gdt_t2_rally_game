@@ -12,7 +12,8 @@ const zlib = require("zlib");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..", "..");
-const TOOLS = path.resolve(ROOT, "..");
+// portable Werkzeuge (CLAUDE.md, Setup) – fest, damit es auch aus einem Worktree läuft
+const TOOLS = process.env.TOOLS || "D:/Claude/THG/claude-projekt";
 const OUT_DIR = path.join(ROOT, "docs", "projektende");
 const BUILD = path.join(ROOT, "build", "projektende", "praesentation");
 const VIDEO = path.join(OUT_DIR, "rallye-spiel-gameplay.mp4");
@@ -30,7 +31,11 @@ const DATE_DE = TODAY.split("-").reverse().join(".");
 
 const SHOTS = path.join(ROOT, "docs", "screenshots");
 const DIAS = ["klassen", "szenenbaum", "workflow", "beifahrer", "werkzeugkette"];
-const DIA_SIZE = {};
+/** Diagrammgrößen aus den SVGs (für seitenverhältnistreues Einpassen). */
+const DIA_SIZE = Object.fromEntries(DIAS.map((d) => {
+	const m = /width="(\d+)" height="(\d+)"/.exec(fs.readFileSync(path.join(DIA_DIR, `${d}.svg`), "utf8"));
+	return [d, [Number(m[1]), Number(m[2])]];
+}));
 const GIT = process.env.GIT || "D:/Claude/THG/claude-projekt/git/cmd/git.exe";
 const COMMITS = (() => { try { return execFileSync(GIT, ["-C", ROOT, "rev-list", "--count", "HEAD"], { encoding: "utf8" }).trim(); } catch { return "?"; } })();
 const TESTS = "353";
@@ -43,12 +48,9 @@ const VIDEO_S = (() => {
 
 function prepareMedia() {
 	fs.mkdirSync(BUILD, { recursive: true });
-	execFileSync(FFMPEG, ["-v", "error", "-y", "-ss", "2.0", "-i", VIDEO, "-frames:v", "1", path.join(BUILD, "video-poster.png")]);
 	for (const d of DIAS) {
 		const svg = path.join(DIA_DIR, `${d}.svg`);
 		execFileSync(SOFFICE, [`-env:UserInstallation=${PROFILE}`, "--headless", "--convert-to", "png", "--outdir", BUILD, svg], { stdio: "ignore" });
-		const m = /width="(\d+)" height="(\d+)"/.exec(fs.readFileSync(svg, "utf8"));
-		DIA_SIZE[d] = [Number(m[1]), Number(m[2])];
 	}
 }
 
@@ -167,30 +169,19 @@ slide("Spielszenen", [
 // 4 – Arbeitsweise mit Claude
 slide("Arbeitsweise", [
 	head("Zusammenarbeit mit Claude Code", "ein Baustein pro Auftrag – User entscheidet, Claude plant, programmiert, prüft und dokumentiert"),
-	diagram("workflow", 1.2, 2.45, 17.4, 9.0, "Kreislauf: Auftrag, Konzept und ADR, Code im Worktree, Headless-Tests, Sichtprüfung, Fehler beheben, Doku, Commit und Push"),
-	card(19.0, 2.6, 7.8, 5.6, "User", [
-		"gibt Ziel und Rahmen vor",
-		"entscheidet Rückfragen (Konzept, Steuerung, Etappen)",
-		"gibt Commits, Pushes, Downloads frei",
-	], "grCardBlue"),
-	card(19.0, 8.5, 7.8, 5.65, "Claude Code", [
-		"liest Code + Doku, schreibt ADR",
-		"testet headless, sieht per MCP ins Spiel",
-		"protokolliert jede Sitzung",
-	], "grCardAccent"),
-	box(1.2, 11.75, 17.4, 2.4, bullets([
-		"`CLAUDE.md` = Gedächtnis zwischen Sitzungen: Pfade, Startregeln, Architektur, Roadmap",
-		"`docs/SESSION_LOG.md`: USER / CMD / CLAUDE getrennt → Transkript (.odt)",
-	], "PBulletSmall")),
+	diagram("workflow", 1.2, 2.3, 25.6, 8.9, "Kreislauf: Auftrag, Konzept und ADR, Code im Worktree, Headless-Tests, Sichtprüfung, Fehler beheben, Doku, Commit und Push"),
+	card(1.2, 11.35, 8.3, 2.8, "User", "Ziel + Rahmen, Rückfragen entscheiden, Commits und Pushes freigeben", "grCardBlue"),
+	card(9.85, 11.35, 8.3, 2.8, "Claude Code", "liest Code + Doku, schreibt ADR, testet headless, sieht per MCP ins Spiel", "grCardAccent"),
+	card(18.5, 11.35, 8.3, 2.8, "Gedächtnis", "`CLAUDE.md` (Regeln, Architektur) + `SESSION_LOG.md` (USER / CMD / CLAUDE)"),
 ].join(""));
 
 // 5 – Werkzeugkette
 slide("Werkzeugkette", [
 	head("Werkzeugkette", "alles lokal und portabel – Quelle der Wahrheit sind Skripte im Repository"),
-	diagram("werkzeugkette", 1.2, 2.4, 25.6, 8.9, "Blender- und Python-Skripte erzeugen Modelle und Mittellinien, Godot baut daraus das Spiel; ffmpeg, LibreOffice und MCP für Video, Dokumente und Sichtprüfung"),
-	card(1.2, 11.55, 8.3, 2.6, "Blender 5.3 headless", "`make_car.py`, `make_props.py` → GLB, Materialnamen = Toon-Schnittstelle"),
-	card(9.85, 11.55, 8.3, 2.6, "Godot-MCP-Toolkit", "Claude startet das Spiel, liest das Log, macht Screenshots"),
-	card(18.5, 11.55, 8.3, 2.6, "Startregel (CLAUDE.md)", "Godot nur mit `GODOT_MCP_RUNTIME=0` – sonst verdeckt eine App-Kopie die MCP-Registry"),
+	diagram("werkzeugkette", 1.2, 2.3, 25.6, 8.6, "Blender- und Python-Skripte erzeugen Modelle und Mittellinien, Godot baut daraus das Spiel; ffmpeg, LibreOffice und MCP für Video, Dokumente und Sichtprüfung"),
+	card(1.2, 11.2, 8.3, 2.95, "Blender 5.3 headless", "Python-Skripte → GLB-Modelle"),
+	card(9.85, 11.2, 8.3, 2.95, "Godot-MCP-Toolkit", "Spiel starten, Log lesen, Screenshots"),
+	card(18.5, 11.2, 8.3, 2.95, "Startregel", "Godot nur mit `GODOT_MCP_RUNTIME=0`"),
 ].join(""));
 
 // 6 – Klassendiagramm
@@ -206,15 +197,14 @@ slide("Objektorientierung", [
 		"`Car extends RigidBody3D`",
 		"`Hud extends CanvasLayer`",
 		"`CarStats extends Resource`",
-		"`class_name` macht Klassen global",
 	]),
 	card(9.85, 2.6, 8.3, 5.5, "Komposition", [
-		"`Race` erzeugt Etappe, Auto, Kamera, HUD, Effekte, Ton",
-		"keine tiefe Vererbung – Fahrzeuge unterscheiden sich nur in Daten",
+		"`Race` erzeugt Etappe, Auto, Kamera, HUD …",
+		"Autos unterscheiden sich nur in Daten",
 	]),
 	card(18.5, 2.6, 8.3, 5.5, "Signale + statisch", [
-		"`gate_entered`, `landed`, `impact` entkoppeln",
-		"Kataloge und `Settings` als statische Klassen",
+		"Signale: `gate_entered`, `landed`",
+		"statisch: Kataloge, `Settings`",
 	]),
 	code(1.2, 8.45, 12.6, 5.7, [
 		"class_name CarStats",
@@ -267,19 +257,21 @@ slide("ADR 0004", [
 // 10 – ADR 0005 + 0012 + 0013 Etappen
 slide("ADR 0005", [
 	head("ADR 0005 · 0012 · 0013 – Etappen aus Kurvendaten", "Abschnittsliste → Curve3D → StageBuilder baut alles beim Laden"),
-	...["Abschnitte (Python)", "Curve3D (.tres)", "StageBuilder", "Fahrbahn · Gelände · Tore · Deko"].map((t, i) => box(1.2 + i * 6.55, 2.55, 6.0, 0.95, P("PPill", t), i === 2 ? "grPillStrong" : "grPill")),
+	...["Abschnitte (Python)", "Curve3D (.tres)", "StageBuilder", "Fahrbahn, Tore, Deko"].map((t, i) => box(1.2 + i * 6.55, 2.55, 6.0, 0.95, P("PPill", t), i === 2 ? "grPillStrong" : "grPill")),
 	...[0, 1, 2].map((i) => box(1.2 + i * 6.55 + 6.0, 2.55, 0.55, 0.95, P("PArrow", "›"))),
 	code(1.2, 3.9, 12.6, 4.9, [
 		"# tools/track/generate_stage.py (Auszug)",
-		"(\"gerade\", 80),",
-		"(\"kurve\", 60, +35),  # Radius, Winkel",
-		"(\"kuppe\", 40, 3.5),  # Länge, Höhe",
-		"→ Stützpunkte alle 4 m, Treueprüfung",
-		"  „TREUE: Kuppe 3 abgeflacht …“",
+		"\"wald_01\": dict(seed=11, height_amp=7.0,",
+		"  segments=[(\"G\", 120), (\"R\", 60, 80),",
+		"    (\"G\", 90), (\"L\", 90, 45), …],",
+		"  # G = Gerade (m), L/R = Winkel°, Radius",
+		"  crests=[(560, 2.2, 14.0), …]),",
+		"# K = Kuppe: Distanz, Höhe, Breite",
 	]),
 	card(1.2, 9.15, 12.6, 5.0, "Katalog statt Szenen-Suche", [
-		"`StageCatalog`: feste Liste (id, Szene, Umgebung, Farben)",
-		"Neue Etappe = Kurvendatei + Szene + Katalogeintrag",
+		"`StageCatalog`: feste Liste mit Titel, Umgebung, Farben",
+		"neue Etappe = Kurve + Szene + Eintrag",
+		"Generator prüft Treue: „TREUE: … Kuppen …“",
 	]),
 	tableRow(3.9, [[14.2, 3.9, "Etappe"], [18.15, 2.2, "Länge"], [20.4, 3.1, "Kompakt"], [23.55, 3.25, "Turbo"]], true),
 	...[["Herbstwald", "2,2 km", "1:34.33", "1:27.51"], ["Wüstenpiste", "2,2 km", "1:39.14", "1:28.98"], ["Schnee", "1,9 km", "1:39.52", "1:29.69"], ["Tal", "2,0 km", "1:37.63", "1:21.19"]]
@@ -350,9 +342,9 @@ slide("ADR 0007", [
 // 14 – ADR 0014 Handy-Beifahrer
 slide("ADR 0014", [
 	head("ADR 0014 – Handy-Beifahrer im lokalen WLAN", "das Spiel ist ein kleiner Webserver, das Handy nur ein Browser"),
-	diagram("beifahrer", 1.2, 2.35, 18.2, 7.7, "Architektur des Handy-Beifahrers: Handy-Browser fragt per HTTP den CoDriverServer, der Race-Daten liest und Signale ans HUD gibt"),
-	image(20.0, 2.35, 4.0, 8.0, "handy-1.png", "Handy-Ansicht: Live-Karte der Tal-Etappe mit Autopfeil und nächsten Pace Notes"),
-	image(24.3, 2.35, 2.5, 5.0, "handy-2.png", "Handy-Ansicht etwas später auf der Tal-Etappe"),
+	diagram("beifahrer", 1.2, 2.35, 17.6, 7.7, "Architektur des Handy-Beifahrers: Handy-Browser fragt per HTTP den CoDriverServer, der Race-Daten liest und Signale ans HUD gibt"),
+	image(19.1, 2.35, 3.85, 7.7, "handy-1.png", "Handy-Ansicht: Live-Karte der Tal-Etappe mit Autopfeil und nächsten Pace Notes"),
+	image(23.15, 2.35, 3.85, 7.7, "handy-2.png", "Handy-Ansicht etwas später auf der Tal-Etappe"),
 	card(1.2, 10.45, 8.3, 3.7, "Sicherheit", [
 		"nur private Adressen (sonst 403)",
 		"Token aus dem QR-Code",
@@ -360,12 +352,12 @@ slide("ADR 0014", [
 	], "grCardTeal"),
 	card(9.85, 10.45, 8.3, 3.7, "Lebenszyklus", [
 		"Standard aus, Schalter im Menü",
-		"Knoten an root, PROCESS_MODE_ALWAYS",
-		"Ausschalten / Beenden schließt Port",
+		"Knoten an root (auch in der Pause)",
+		"Beenden schließt den Port",
 	]),
 	card(18.5, 10.45, 8.3, 3.7, "Selbst gebaut", [
 		"HTTP auf `TCPServer`",
-		"QR-Code: Reed-Solomon in GDScript",
+		"QR-Code komplett in GDScript",
 		"Polling statt WebSocket",
 	], "grCardAccent"),
 ].join(""));
@@ -405,7 +397,7 @@ slide("Qualitätssicherung", [
 	card(17.0, 2.7, 9.8, 5.9, "Sichtprüfung", [
 		"Godot-MCP: Spiel starten, Screenshot, Log",
 		"Browser-Pane im Handyformat 375 × 812",
-		"Kontaktabzüge von Video und Dokumenten",
+		"Kontaktabzüge (Video, Folien)",
 	]),
 	card(7.0, 9.0, 19.8, 5.15, "Von Tests gefundene Fehler (Beispiele)", [
 		"Beifahrer: Server schloss mit ungelesenen Bytes → TCP-RST, 413-Antwort ging verloren",
@@ -436,27 +428,28 @@ slide("Erfahrungen", [
 const vW = 20.4, vH = vW * 9 / 16;
 slide("Gameplay-Video", [
 	head("Gameplay-Video"),
-	video((SW - vW) / 2, 2.35, vW, vH, "rallye-spiel-gameplay.mp4", "video-poster.png", `Gameplay-Video vom Rallye Spiel, ${VIDEO_S} Sekunden, mit Motor- und Effektton`),
+	video((SW - vW) / 2, 2.35, vW, vH, "rallye-spiel-gameplay.mp4", "wald_drift.png", `Gameplay-Video vom Rallye Spiel, ${VIDEO_S} Sekunden, mit Motor- und Effektton`),
 	box(1.2, 2.35 + vH + 0.15, 25.6, 0.7, P("PCaption", `${VIDEO_S} s · 1280 × 720 · H.264/AAC – Menüs, 4 Umgebungen, 2 Autos, Kamera C, Drift/Staub/Ton, Pace Notes, Geist, Handy-Beifahrer, Ziel`)),
 ].join(""));
 
 // 19 – Fazit
 slide("Fazit", [
 	head("Fazit und Ausblick"),
-	card(1.2, 2.7, 12.6, 11.45, "Erreicht", [
-		"Fahrbares Rallye-Spiel mit 4 Etappen, 2 Autos, Bestzeit-Geist",
-		"Pace Notes, Partikel, synthetischer Ton, Menüs, Tastenbelegung",
-		"Priorität 2 umgesetzt: Handy-Beifahrer im lokalen WLAN",
+	card(1.2, 2.7, 12.6, 8.3, "Erreicht", [
+		"Rallye-Spiel: 4 Etappen, 2 Autos, Bestzeit-Geist",
+		"Pace Notes, Staub, synthetischer Ton, Menüs, Tastenbelegung",
+		"Priorität 2: Handy-Beifahrer im lokalen WLAN",
 		`${TESTS} Prüfungen, Autopilot je Etappe, 14 ADRs`,
-		"Alles im Dialog mit Claude Code – nachvollziehbar protokolliert",
+		"jede Sitzung protokolliert – vom Chat bis zum Push",
 	], "grCardAccent"),
-	card(14.2, 2.7, 12.6, 11.45, "Ausblick", [
+	card(14.2, 2.7, 12.6, 8.3, "Ausblick", [
 		"Probefahren + Feintuning der Fahrphysik",
 		"je eine zweite Etappe pro Umgebung",
 		"drittes/viertes Auto (schwerer Geländewagen)",
 		"Polishing und Windows-Export",
 		"Handy-Beifahrer im echten WLAN testen",
 	]),
+	box(1.2, 11.5, 25.6, 2.65, P("PCardTitle", "Unterlagen im Repository") + P("PCardBody", "`docs/projektende/`: Transkript (.odt + PDF), Präsentation (.odp + PDF), Gameplay-Video, Diagramme · `docs/adr/` · `tools/projektende/` (alles per Skript neu erzeugbar)"), "grCardGrey"),
 ].join(""));
 
 // ---------------------------------------------------------------------------------------------
@@ -510,7 +503,7 @@ const contentStyles = [
 	gstyle("grImage", { shadow: true }),
 	gstyle("grAccent", { fill: COL.lime }),
 	gstyle("grBand", { fill: "#22262b", opacity: "88%" }),
-	gstyle("grCard", { fill: "#ffffff", stroke: COL.line, pad: "0.35cm", shadow: true }),
+	gstyle("grCard", { fill: "#ffffff", stroke: "#d9d4cc", pad: "0.35cm" }),
 	gstyle("grCardGreen", { fill: COL.pale, stroke: COL.lime, pad: "0.35cm" }),
 	gstyle("grCardAccent", { fill: "#fff4e8", stroke: "#e8892b", pad: "0.35cm" }),
 	gstyle("grCardBlue", { fill: "#eef3fb", stroke: "#3b6fd6", pad: "0.35cm" }),
@@ -654,7 +647,6 @@ const pictures = [
 	...fs.readdirSync(SHOTS).filter((f) => f.endsWith(".png")).map((f) => png(SHOTS, f)),
 	...DIAS.map((d) => png(BUILD, `${d}.png`)),
 	...DIAS.map((d) => ({ name: `Pictures/${d}.svg`, data: fs.readFileSync(path.join(DIA_DIR, `${d}.svg`)), type: "image/svg+xml" })),
-	png(BUILD, "video-poster.png"),
 ];
 const media = [{ name: "Media/rallye-spiel-gameplay.mp4", data: fs.readFileSync(VIDEO), store: true, type: "video/mp4" }];
 

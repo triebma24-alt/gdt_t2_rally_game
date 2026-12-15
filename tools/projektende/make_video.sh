@@ -14,7 +14,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TOOLS="$(cd "$ROOT/.." && pwd)"
+TOOLS="${TOOLS:-/d/Claude/THG/claude-projekt}"  # portable Werkzeuge (CLAUDE.md, Setup)
 GODOT="${GODOT:-$TOOLS/godot/Godot_v4.8-stable_win64_console.exe}"
 FFMPEG="${FFMPEG:-$TOOLS/ffmpeg/bin/ffmpeg.exe}"
 FPS=30

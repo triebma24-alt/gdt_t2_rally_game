@@ -557,3 +557,58 @@ Netz zu bestätigen, bleibt dem User (Test bindet nur an 127.0.0.1).
 ### 2j.5 Stand
 Alle Gameplay-Bausteine aus ADR 0003 umgesetzt (Priorität 1 + 2). Offen: zweite Etappen, drittes Auto,
 Polishing, Windows-Export, Projektabschluss-Dokumente.
+
+---
+
+## Sitzung 2k – 2026-12-15 – Projektabschluss: Transkript, Video, Präsentation
+
+### 2k.1 Auftrag
+> **USER:** (1) Die acht Commits nach `origin/main` pushen. (2) Projektabschluss-Unterlagen mit den
+> portablen Werkzeugen (LibreOffice, ffmpeg, Node.js), Schwerpunkt Programmierung und Zusammenarbeit mit
+> Claude: Sitzungstranskript `.odt` (eigene Formatierung für User-Eingaben, Kommandos/MCP und Claude) mit
+> Kontroll-PDF; Gameplay-Video `.mp4` (60–90 s) mit Umgebungen, Autos, Kamera `C`, Drift/Staub/Ton,
+> Pace Notes, Geist und Handy-Beifahrer; Präsentation `.odp` mit wenig Text, Diagrammen
+> (Programmierung, OOP, Szenenstruktur), ADR-Auszügen 0002–0014, Screenshots, eingebettetem Video und
+> Kontroll-PDF. (3) Protokoll + `CLAUDE.md` aktualisieren, committen, pushen.
+
+### 2k.2 Push
+`CMD:` `git push origin main` → `20e27a3..c5dd9b2 main -> main` (ohne Anmeldung)
+
+### 2k.3 Werkzeuge
+**CLAUDE:** Die Generatoren aus dem Vorgängerprojekt (`spiel/tools/projektende/`) dienten als Vorlage
+und wurden für das Rallye Spiel neu geschrieben. Alles ist per Skript reproduzierbar (`tools/projektende/`):
+- `tests/showcase.tscn`: Clips mit einfachem Autopilot und gezielten Aktionen (Menü durchblättern,
+  Cockpit-Wechsel, Handbremse an engen Kurven, Geist, Beifahrer-Signal, Zieleinfahrt). Nutzt eigene
+  `user://showcase_*`-Dateien und ändert nie die echten Einstellungen.
+- `make_media.sh`: Geist-Datei (Autopilot Turbo/Tal) und Handy-Screenshots. Dafür läuft der Autopilot in
+  Echtzeit mit Beifahrer-Server auf 127.0.0.1 und Headless-Edge mit eigenem Profil.
+- `make_video.sh`: Movie Maker (30 fps), Bauchbinden, Handy-Einblendung, Titel/Abspann, ffmpeg-Schnitt,
+  Screenshots nach `docs/screenshots/`.
+- `diagrams.js`: Klassendiagramm, Szenenbaum, Arbeitsweise, Beifahrer, Werkzeugkette (SVG).
+- `make_transcript.js`: `SESSION_LOG.md` → `.odt` + PDF, mit Anhang „ADRs + Commit-Verlauf“.
+- `make_presentation.js`: `.odp` mit 19 Folien, SVG-Diagrammen (mit PNG-Ersatz), Video und PDF.
+- `render_pages.py`: Seiten/Folien als PNG zur Sichtkontrolle.
+
+### 2k.4 Prüfung und Korrekturen
+`CMD:` Kontaktabzüge von Video, Transkript-Seiten und Folien (ffmpeg `tile`, `render_pages.py`)
+- Movie Maker mit 1920×1080-Fenster: Das Fenster passte nicht auf den Bildschirm, das Ansichtsfenster
+  wurde 1920×1436 groß, Zeit und Tacho fehlten im Bild. Abhilfe: Fenster 1280×720, gerendert wird
+  trotzdem in 1920×1080.
+- ffmpeg-Filterpfade (`textfile=`) werden von Git Bash nicht umgewandelt: Schnitt im Aufnahmeordner.
+- Headless-Edge rendert nicht schmaler als 500 px: Handy-Screenshots in 500×1000 (Faktor 2).
+- Drift-Clip zeigte nur eine Gerade: Er startet jetzt automatisch 70 m vor der ersten engen Kurve,
+  Handbremse am Kurveneingang. Der Ziel-Clip startet 120 m vor dem Ziel, der Geist-Clip ist länger, und
+  die Handy-Einblendung zeigt dieselbe Etappe (Tal).
+- Präsentation: Der Kartenschatten erzeugte im PDF doppelten Text, deshalb Karten ohne Schatten; zu
+  volle Karten gekürzt; Code-Ausschnitte aus dem echten Code (`car_stats.gd`, `race.gd`,
+  `generate_stage.py`).
+
+### 2k.5 Ergebnis
+- `docs/projektende/rallye-spiel-transkript.odt` + `.pdf`
+- `docs/projektende/rallye-spiel-gameplay.mp4` (86 s, 1280×720, H.264/AAC)
+- `docs/projektende/rallye-spiel-praesentation.odp` + `.pdf` (19 Folien, Video eingebettet)
+- `docs/projektende/diagramme/*.svg`, `docs/screenshots/*.png`
+
+**CLAUDE:** Noch vom User zu prüfen: die `.odp` in LibreOffice Impress (Video abspielen, Folien im
+Vollbild), die `.odt` in Writer (Inhaltsverzeichnis-Links) und der Handy-Beifahrer im echten WLAN
+(Firewall-Freigabe nur für private Netzwerke, QR-Code mit dem Handy scannen).
