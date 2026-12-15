@@ -1,7 +1,7 @@
 # CLAUDE.md – Rallye Spiel (Arbeitstitel, Godot 4.8)
 
 > Einstiegspunkt für jede neue Claude-Code-Sitzung.
-> Stand: 2026-12-14 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton, Etappenwahl** (2 Etappen: Wald, Wüste; 2 Autos, Zeitnahme).
+> Stand: 2026-12-15 – **Projektphase: fahrbares Grundgerüst + Menüs, Tastenbelegung, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Staub + Ton, Etappenwahl** (4 Etappen: Wald, Wüste, Schnee, Tal; 2 Autos, Zeitnahme).
 > Arbeitstitel: **Rallye Spiel** (`project.godot` → `config/name`). Konzept: ADR 0003.
 
 ## 1. Projektziel
@@ -67,15 +67,15 @@ im Hauptordner. Dann: im Worktree schreiben → committen → im Hauptordner `gi
 vom Editor erzeugte Dateien (`*.import`, `*.uid`, `project.godot`) vorher in den Worktree übernehmen.
 Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Tests dort ausführen.
 
-## 3. Architektur (ADRs 0002–0012)
+## 3. Architektur (ADRs 0002–0013)
 | Bereich | Umsetzung |
 |---|---|
 | Technik | Forward+, Jolt, 120 Hz Physik, 1920×1080 `canvas_items`/`expand` (ADR 0002) |
 | Fahrzeug | `scripts/vehicle/car.gd` (`Car`, RigidBody3D + 4 Raycast-Räder, Reibkreis, Untergrund-Grip, Handbremse, Automatik; `Car.build_model()` für Rennen + Vorschau), Daten `CarStats`/`CarLivery` in `data/cars/*.tres` (ADR 0004) |
 | Fahrzeugkatalog | `scripts/vehicle/car_catalog.gd` (`CarCatalog`): feste Liste; neues Auto = `.tres` mit eindeutiger `id`, Beschreibung, Bewertungen 1–5 + Eintrag in `PATHS` (ADR 0008) |
-| Untergrund | `scripts/core/surfaces.gd` – Kollisionskörper tragen Metadatum `surface` (asphalt, schotter, erde, gras, sand, schnee) |
+| Untergrund | `scripts/core/surfaces.gd` – Kollisionskörper tragen Metadatum `surface` (asphalt, schotter, erde, gras, sand, schnee, tiefschnee) |
 | Etappe | Szene `scenes/stages/<name>.tscn` = `StageBuilder` + `Path3D` „Mittellinie“ (Curve3D in `data/stages/*_kurve.tres`) + Umgebung/Sonne. Builder erzeugt Fahrbahn, Gelände (Kacheln, Trimesh), Tore (Start/CP/Ziel), Zäune, Bäume, Felsen, Bodendecker ohne Kollision, Fahrbahn-Randschürze (ADR 0005, 0012) |
-| Etappenkatalog | `scripts/track/stage_catalog.gd` (`StageCatalog`): feste Liste (id, Szene, Mittellinie, Titel = `stage_title`, Umgebung, Beschreibung, Menüfarben); Etappen `wald_01` (Herbstwald), `wueste_01` (Wüstenpiste); Auswahl `[auswahl] etappe` (ADR 0012) |
+| Etappenkatalog | `scripts/track/stage_catalog.gd` (`StageCatalog`): feste Liste (id, Szene, Mittellinie, Titel = `stage_title`, Umgebung, Beschreibung, Menüfarben); Etappen `wald_01` (Herbstwald), `wueste_01` (Wüstenpiste), `schnee_01` (Schnee), `tal_01` (Tal); Auswahl `[auswahl] etappe` (ADR 0012, 0013) |
 | Streckenentwurf | `python tools/track/generate_stage.py <etappe>` (Abschnittsliste → Curve3D, Stützpunkte alle 4 m, Treueprüfung „TREUE: …“ mit Warnung bei abgeflachten Kuppen), danach im Editor editierbar (ADR 0005 Nachtrag) |
 | Menüs | Startszene `scenes/main_menu.tscn` (`MainMenu`: Etappenwahl ◀/▶ mit Länge/Bestzeit, Etappe starten → `CarSelectMenu` (3D-Vorschau, Eigenschaften, Lackierungen) → Rennen; Einstellungen; Beenden); `scripts/ui/settings_menu.gd` (`SettingsMenu`) für Haupt- **und** Pausenmenü; Look über `scripts/ui/ui_style.gd` |
 | Rennen | `scenes/race.tscn` (`Race`): Countdown, Zeit, Zwischenzeiten, Reset +3 s, Bestzeit in `user://bestzeiten.cfg`, Pause → Einstellungen/Hauptmenü |
@@ -90,8 +90,8 @@ Importierte GLBs gibt es nur im Hauptordner (dort ist der Editor offen) → Test
 | Look | `scripts/core/toon.gd` – Toon-Diffuse + Inverted-Hull-Kontur; Blender-Materialnamen als Schnittstelle (ADR 0006) |
 
 **Tests** (im Hauptordner, Godot-Konsole):
-- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (252 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappenkatalog/-wahl, Aufbau je Etappe, Partikel + Ton)
-- `… res://tests/autopilot.tscn -- auto=kompakt|turbo [etappe=wald_01|wueste_01] [geist=user://x.geist]` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit), optional als Geist gespeichert.
+- `GODOT_MCP_RUNTIME=0 ..\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/run_tests.tscn` (307 Prüfungen inkl. Tastenbelegung, Seitenleiste, Menüs, Fahrzeugauswahl, Bestzeit-Geist, Pace Notes, Etappenkatalog/-wahl, Plan (Kuppen/Kurven/Untergrund/Bestzeit/Geist) und Aufbau je Etappe, Partikel + Ton)
+- `… res://tests/autopilot.tscn -- auto=kompakt|turbo [etappe=wald_01|wueste_01|schnee_01|tal_01] [geist=user://x.geist]` – Autopilot fährt die Etappe ins Ziel (Fahrbarkeit; Kurventempo nach Grip), optional als Geist gespeichert.
 
 ## 4. Projektstruktur
 ```
@@ -129,12 +129,13 @@ Rally/
    **Streckengenerator verfeinert** ✔ (Kuppen wie geplant, Aufbau-Test) (2026-12-14)
    **Staub + synthetischer Ton** ✔ (Untergrund-Partikel, Motor, Reifen, Effekte, Lautstärken) (2026-12-14)
 7. **Etappenkatalog + Etappenwahl im Hauptmenü** ✔, **Wüstenpiste – Etappe 1** ✔ (Kaktus, Busch, roter Fels) (2026-12-14)
-   *Als Nächstes:* Schnee, Tal, je zweite Etappe, drittes/viertes Auto
+   **Schnee – Etappe 1** ✔ (Tiefschnee, verschneite Deko) und **Tal – Etappe 1** ✔ (Wiesen, Laubbäume) (2026-12-15)
+   *Als Nächstes:* je eine zweite Etappe, drittes/viertes Auto
 8. Polishing, Windows-Export
 9. *(Priorität 2)* Handy-Co-Driver im lokalen Netzwerk
 10. Projektende: `.odt`-Transkript + `.odp`-Präsentation (Klassendiagramme, ADRs, Screenshots, Video)
 
 ## 7. Offene Punkte
 - Feintuning der Fahrphysik nach erstem Probefahren durch den User (Werte in `data/cars/*.tres`).
-- Drittes/viertes Auto (schwerer Geländewagen), weitere Umgebungen (Schnee, Tal) und je eine zweite Etappe.
+- Drittes/viertes Auto (schwerer Geländewagen), je eine zweite Etappe pro Umgebung.
 - Kontur ggf. ergänzend per Post-Processing (ADR 0006), wenn Inverted Hull bei Deko nicht reicht.

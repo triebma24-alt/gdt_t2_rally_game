@@ -479,3 +479,39 @@ Hinweis: Die Prüfung im Spiel hat die Etappenwahl in der echten `settings.cfg` 
 
 ### 2h.5 Stand
 Zwei Umgebungen spielbar und wählbar. Nächste Kandidaten: Schnee, Tal, zweite Etappen, drittes Auto.
+
+---
+
+## Sitzung 2i – 2026-12-15 – Schnee und Tal
+
+### 2i.1 Auftrag
+> **USER:** Nacheinander (1) „Schnee – Etappe 1“ (`schnee_01`, ~2 km, Schnee-Untergrund mit Grip/Partikeln/
+> Reifengeräusch, Winterlicht, verschneite Deko per Blender, kollisionsfreie Bodendecker, Schürze,
+> Lageprüfung, eigene Bestzeit/Geist, Pace Notes) und (2) „Tal – Etappe 1“ (`tal_01`, fließende Kurven,
+> Wiesen/Schotter, Bäume/Felsen/Zäune, Bodendecker). Tests + Autopilot für neue und bestehende
+> Etappen, Prüfung im Spiel, Doku; melden, ob Commits zum Pushen bereitliegen.
+
+### 2i.2 Umsetzung
+**CLAUDE:** Entscheidungen in **ADR 0013**.
+`CMD:` `blender -b --factory-startup --python tools/blender/make_props.py -- assets/models/deko tanne_schnee fels_schnee zaun_schnee schneehaufen baum_laub busch_gruen`
+`CMD:` `python tools/track/generate_stage.py schnee_01` → 1926 m, Kuppen 99/99/100 %
+`CMD:` `python tools/track/generate_stage.py tal_01` → 2022 m, Kuppen 100/100 %
+- Neuer Untergrund `tiefschnee` neben der Schneepiste; Reifengeräusch „weich“.
+- Szenen `schnee_01.tscn`/`tal_01.tscn`, Katalogeinträge mit Menüfarben.
+- Tests: `STAGE_PLAN` je Etappe (Kuppen, Kurven, Untergründe, Startuntergrund, eigene Bestzeit und
+  Geist-Datei); Aufbau-Prüfung für alle Katalog-Etappen; Menü-Durchlauf über alle Etappen.
+
+### 2i.3 Prüfung
+`CMD:` `run_tests.tscn` → erst 1 Fehler: Tal nur 20 Zaunfelder (fast nur weite Kurven) →
+`fence_radius = 110` für Weidezäune → **TESTS: OK, 307 Prüfungen**, Log ohne `ERROR`.
+`CMD:` Autopilot: Schnee/Turbo zunächst 2 Resets – der Autopilot fuhr Kurven auf Schnee so schnell wie
+auf Schotter → Kurventempo ∝ √Grip der Piste (Schotter unverändert). Danach alle 8 Läufe ohne Reset:
+Schnee 1:39.52 / 1:29.69, Tal 1:37.63 / 1:21.19, Wald 1:34.33 / 1:27.51, Wüste 1:39.14 / 1:28.98
+(Kompakt / Turbo; Wald und Wüste identisch zu vorher).
+`CMD:` Im Spiel (1920×1080): Menü „Etappe 3 von 4“ mit Winter-Hintergrund; Schnee: verschneite
+Tannen, Schneehaufen, weißer Schneestaub beim Drift, Untergrund „Schnee“; Tal: Wiesen, Laubbäume,
+Büsche, Felsen, Rutschen in die Wiese („Gras“). Laufzeit-Logs ohne Fehler/Warnungen.
+Hinweis: Die Prüfung im Spiel hat die Etappenwahl in der echten `settings.cfg` auf das Tal gesetzt.
+
+### 2i.4 Stand
+Alle vier Umgebungen mit je einer Etappe. Nächste Kandidaten: zweite Etappen, drittes Auto.
