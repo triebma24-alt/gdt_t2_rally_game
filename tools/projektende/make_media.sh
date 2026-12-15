@@ -2,7 +2,7 @@
 # Vorbereitung für Video + Präsentation (im Hauptordner, Git Bash):
 #  1. Geist-Datei für den Geist-Clip: Autopilot (Turbo, Tal) headless → user://showcase_tal_turbo.geist
 #  2. Handy-Ansicht: Autopilot in Echtzeit mit Beifahrer-Server (nur 127.0.0.1), währenddessen
-#     Screenshots der mobilen Seite mit dem lokal installierten Edge/Chrome (headless, eigenes Profil)
+#     Screenshots der mobilen Seite mit dem lokal installierten Edge/Chrome (headless, eigenes Profil; 500 px breit – schmaler lässt Headless-Edge nicht zu)
 #     → build/video/handy.png (Video) und build/video/handy-*.png (Präsentation)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -30,7 +30,7 @@ PROFILE_DIR="$(cygpath -w "$RAW/browser-profil")"
 shot() { # $1 = Datei, $2 = Wartezeit vorher (s), $3 = URL-Zusatz
 	sleep "$2"
 	"$BROWSER" --headless=new --disable-gpu --hide-scrollbars --no-first-run --user-data-dir="$PROFILE_DIR" \
-		--window-size=390,844 --force-device-scale-factor=2 --virtual-time-budget=2500 \
+		--window-size=500,1000 --force-device-scale-factor=2 --virtual-time-budget=2500 \
 		--screenshot="$(cygpath -w "$RAW/$1")" "$URL${3:-}" > /dev/null 2>&1 || true
 	ls -l "$RAW/$1" | awk '{print "    " $5 " B  " $NF}'
 }
