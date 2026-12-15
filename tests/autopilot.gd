@@ -3,11 +3,14 @@ extends Node
 ## Tempo nach Krümmung). Prüft, dass Physik + Strecke ohne Überschlag/Durchfallen bis ins Ziel tragen.
 ##   GODOT_MCP_RUNTIME=0 Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 120 --path . res://tests/autopilot.tscn [-- auto=turbo] [etappe=wueste_01] [geist=user://autopilot.geist]
 ## Mit `geist=` wird die Fahrt als Geist-Datei gespeichert (z. B. für Sichtprüfungen der Wiedergabe).
+## Mit `beifahrer=<port>` läuft der Handy-Beifahrer-Server (nur 127.0.0.1) mit; ohne --fixed-fps in
+## Echtzeit starten, die Adresse steht im Log („BEIFAHRER http://…“), nach dem Ziel 30 s Halt.
 
 @export var car_path := "res://data/cars/kompakt.tres"
 @export var time_limit := 400.0
 var ghost_out := ""
 var stage_id := "wald_01"
+var codriver_port := 0
 
 
 func _ready() -> void:
@@ -18,6 +21,13 @@ func _ready() -> void:
 			ghost_out = arg.substr(6)
 		elif arg.begins_with("etappe="):
 			stage_id = arg.substr(7)
+		elif arg.begins_with("beifahrer="):
+			codriver_port = int(arg.substr(10))
+	if codriver_port > 0:
+		Settings.load_once()
+		Settings.codriver_enabled = true  # nur für diesen Lauf, wird nicht gespeichert
+		var s := CoDriverServer.sync(get_tree(), "127.0.0.1", codriver_port)
+		print("BEIFAHRER http://127.0.0.1:%d/?t=%s" % [s.port, s.token])
 	var race: Race = load("res://scenes/race.tscn").instantiate()
 	race.save_best = false
 	race.car_stats = load(car_path)
@@ -64,4 +74,7 @@ func _ready() -> void:
 		roundi(race.penalty / race.reset_penalty), max_speed])
 	if ok and ghost_out != "" and race.best_ghost:
 		print("Geist gespeichert: %s (%d Proben, Fehler %d)" % [ghost_out, race.best_ghost.sample_count(), race.best_ghost.save(ghost_out)])
+	if codriver_port > 0:
+		await get_tree().create_timer(30.0).timeout
+		CoDriverServer.shutdown()
 	get_tree().quit(0 if ok else 1)
