@@ -33,6 +33,7 @@ func _ready() -> void:
 	var t := 0.0
 	var log_t := 0.0
 	var stuck := 0.0
+	var grip_factor := sqrt(Surfaces.grip(stage.road_surface) / Surfaces.grip("schotter"))
 	while race.state != Race.State.FINISHED and t < time_limit:
 		await get_tree().physics_frame
 		t += 1.0 / 120.0
@@ -44,7 +45,8 @@ func _ready() -> void:
 		var a := stage.transform_at(off + 10.0).basis.z
 		var b := stage.transform_at(off + 45.0).basis.z
 		var bend := a.angle_to(b)
-		var target := lerpf(38.0, 13.0, clampf(bend / 1.2, 0.0, 1.0))
+		# wie ein Fahrer: Kurventempo ~ Wurzel aus dem Grip der Piste (Schotter = Bezug, Faktor 1)
+		var target := lerpf(38.0, 13.0, clampf(bend / 1.2, 0.0, 1.0)) * grip_factor
 		car.throttle_input = 1.0 if car.forward_speed < target else 0.0
 		car.brake_input = 1.0 if car.forward_speed > target + 4.0 else 0.0
 		max_speed = maxf(max_speed, car.speed_kmh)
